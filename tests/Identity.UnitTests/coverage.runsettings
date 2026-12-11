@@ -1,0 +1,12 @@
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[Edu_Infinite.Identity.API]Edu_Infinite.Identity.API.Mapper.DefaultMapper,[Edu_Infinite.Identity.API]IdentityServerAspNetIdentity.CustomProfileService</Include>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
