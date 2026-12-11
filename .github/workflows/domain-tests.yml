@@ -1,0 +1,22 @@
+name: Domain tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  domain-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run isolated domain tests
+        run: dotnet test tests/Domain.Tests/Domain.Tests.csproj --settings tests/Domain.Tests/coverage.runsettings --collect:"XPlat Code Coverage" --logger "trx;LogFileName=domain.trx" --results-directory TestResults/domain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-test-results
+          path: TestResults/domain
+          if-no-files-found: warn
