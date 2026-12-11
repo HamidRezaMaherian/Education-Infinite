@@ -2,6 +2,7 @@
 using Edu_Infinite.Api.Shared.Dtos.Course.Category;
 using RestSharp;
 using System.Reflection;
+using static System.Net.WebRequestMethods;
 
 namespace Edu_Infinite.Apps.Web.Services
 {
@@ -11,12 +12,13 @@ namespace Edu_Infinite.Apps.Web.Services
 
 		public CourseClientService(IConfiguration configuration)
 		{
-			var options = new RestClientOptions("https://localhost:44341");
+			RootUrl = "https://localhost:44341";
+			var options = new RestClientOptions(RootUrl);
 
 			_client = new RestClient(options);
 
 		}
-
+		public string RootUrl { get; private set; }
 		public Task<ICollection<CourseDefinitionDto>> SearchCoursesByFilter(CourseFilterReqDto filterReqDto)
 		{
 			var request = new RestRequest("/api/Course/Filter");

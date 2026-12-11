@@ -1,5 +1,4 @@
-﻿using Asp.Versioning;
-using AutoMapper;
+﻿using AutoMapper;
 using Edu_Infinit.Course.Core.Aggregates.Category;
 using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.Api.Shared.Dtos.Course.Category;
@@ -12,9 +11,9 @@ using Swashbuckle.AspNetCore.Annotations;
 
 namespace Edu_Infinite.Api.Controllers.Course
 {
-   [Route("api/coursecategory/[action]")]
+	[Route("api/coursecategory/[action]")]
    [ApiController]
-   [ApiVersion("1.0")]
+   //[ApiVersion("1.0")]
    public class CourseCategoryController : ControllerBase
    {
       private readonly IQueryRepository<CourseCategory> _repo;
@@ -49,9 +48,9 @@ namespace Edu_Infinite.Api.Controllers.Course
          return Ok();
       }
    }
-   [Route("api/coursecategory/[action]")]
+   [Route("api/admin/coursecategory/[action]")]
    [ApiController]
-   [ApiVersion("2.0")]
+   //[ApiVersion("2.0")]
    public class AdminCourseCategoryController : ControllerBase
    {
       private readonly IQueryRepository<CourseCategory> _repo;

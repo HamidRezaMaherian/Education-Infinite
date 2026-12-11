@@ -1,4 +1,7 @@
 using Blazored.LocalStorage;
+using Blazorise;
+using Blazorise.Bootstrap;
+using Blazorise.Icons.FontAwesome;
 using Edu_Infinite.Apps.Web.Services;
 using Fluxor;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -6,7 +9,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
 namespace Edu_Infinite.Apps.Web
 {
-   public static class Program
+	public static class Program
 	{
 		public static async Task Main(string[] args)
 		{
@@ -28,7 +31,13 @@ namespace Edu_Infinite.Apps.Web
 			services.AddSingleton<IdentityClientService>();
 			services.AddScoped<ShoppingCartService>();
 			services.AddBlazoredLocalStorage();
-			services.AddFluxor(f => f.ScanAssemblies(typeof(Dummy).Assembly));
+			services
+			 .AddBlazorise(options =>
+			 {
+				 options.Immediate = true;
+			 })
+			 .AddBootstrapProviders()
+			 .AddFontAwesomeIcons();
 		}
 	}
 	file class Dummy { }

@@ -1,5 +1,4 @@
-function LoadScripts() {
-
+async function LoadScripts() {
 	/*------------------------------------------------------------------
    
 	  01. Custom easings
@@ -1845,5 +1844,4 @@ function LoadScripts() {
 		initComponents()
 		initialReveal()
 	});
-
 };

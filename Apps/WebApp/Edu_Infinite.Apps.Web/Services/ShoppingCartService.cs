@@ -15,28 +15,21 @@
 	{
 		private readonly ILocalStorageService _localStorage;
 		private const string CartKey = "shoppingCart";
-		//private const string EncryptionKey = "your-encryption-key";
 		private readonly IJSRuntime _jsRuntime;
-		private readonly IDispatcher _dispatcher;
-		private readonly IState<ShoppingCartState> shoppingCartState;
 
-		public ShoppingCartService(ILocalStorageService localStorage, IJSRuntime jsRuntime, 
-			//IDispatcher dispatcher,
-			IState<ShoppingCartState> shoppingCartState)
+		public ShoppingCartService(ILocalStorageService localStorage, IJSRuntime jsRuntime
+			)
 		{
 			_localStorage = localStorage;
 			_jsRuntime = jsRuntime;
-			//_dispatcher = dispatcher;
-			this.shoppingCartState = shoppingCartState;
 		}
-		public ShoppingCartState StateValue => shoppingCartState.Value;
+		public ShoppingCartState StateValue => _localStorage.GetItemAsync<ShoppingCartState>(CartKey).Result;
 
 		public async Task<List<ShoppingCartItem>> GetCartItemsAsync()
 		{
 			var jsonData = await _localStorage.GetItemAsync<string>(CartKey);
 			if (jsonData == null) return new List<ShoppingCartItem>();
 
-			//var jsonData = await DecryptAsync(encryptedData, EncryptionKey);
 			var cartWithHash = JsonSerializer.Deserialize<ShoppingCartWithHash>(jsonData);
 
 			if (cartWithHash != null && VerifyHash(cartWithHash.Items, cartWithHash.Hash))
@@ -44,18 +37,18 @@
 				return cartWithHash.Items;
 			}
 
-			return new List<ShoppingCartItem>(); // return empty list if hash doesn't match
+			return new List<ShoppingCartItem>();
 		}
 
 		public async Task AddItemToCartAsync(ShoppingCartItem item)
 		{
+			if ((await GetCartItemsAsync()).Any(i => i.Id == item.Id))
+				return;
 			var cart = await GetCartItemsWithHashAsync();
 			cart.Items.Add(item);
 			cart.Hash = GenerateHash(cart.Items);
 			var jsonData = JsonSerializer.Serialize(cart);
-			//var encryptedData = await EncryptAsync(jsonData);
 			await _localStorage.SetItemAsync(CartKey, jsonData).AsTask();
-			_dispatcher.Dispatch(() => new AddCartItemAction(item));
 		}
 
 		public async Task RemoveItemFromCartAsync(string itemId)
@@ -64,9 +57,7 @@
 			cart.Items.RemoveAll(i => i.Id == itemId);
 			cart.Hash = GenerateHash(cart.Items);
 			var jsonData = JsonSerializer.Serialize(cart);
-			//var encryptedData = await EncryptAsync(jsonData);
 			await _localStorage.SetItemAsync(CartKey, jsonData);
-			_dispatcher.Dispatch(() => new RemoveCartItemAction(itemId));
 		}
 
 		private async Task<ShoppingCartWithHash> GetCartItemsWithHashAsync()
@@ -74,7 +65,6 @@
 			var jsonData = await _localStorage.GetItemAsync<string>(CartKey);
 			if (jsonData == null) return new ShoppingCartWithHash { Items = new List<ShoppingCartItem>(), Hash = string.Empty };
 
-			//var jsonData = await DecryptAsync(encryptedData, EncryptionKey);
 			return JsonSerializer.Deserialize<ShoppingCartWithHash>(jsonData) ?? new ShoppingCartWithHash { Items = new List<ShoppingCartItem>(), Hash = string.Empty };
 		}
 

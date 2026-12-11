@@ -1,6 +1,12 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly">
 	<Found Context="routeData">
 		<AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+			<NotAuthorized>
+				<Edu_Infinite.Apps.Web.Components.NotAuthorizedRedirect />
+			</NotAuthorized>
+			<Authorizing>
+				<div class="loading">Loading...</div>
+			</Authorizing>
 		</AuthorizeRouteView>
 	</Found>
 	<NotFound>

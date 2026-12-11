@@ -1,0 +1,27 @@
+﻿@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+
+@code {
+   protected override async Task OnInitializedAsync()
+   {
+      var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+      var user = authState.User;
+
+      // Only redirect if user is not authenticated (not just lacking permissions)
+      if (!(user.Identity)?.IsAuthenticated ?? false)
+      {
+         NavigationManager.NavigateTo($"/bff/login", true);
+      }
+      else
+      {
+         // User is authenticated but not authorized - show access denied
+         NavigationManager.NavigateTo("/access-denied");
+      }
+   }
+}
+
+<div>
+   <p>Redirecting to login...</p>
+</div>

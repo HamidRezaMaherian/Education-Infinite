@@ -15,9 +15,15 @@ namespace Edu_Infinite.Apps.Web.Layout
 		public ShoppingCartService ShoppingCartService { get; set; }
 		private List<ShoppingCartItem> _shoppingCartItems { get; set; } = [];
 		public IEnumerable<CourseCategoryDto> CourseCategories { get; set; } = [];
+		[Inject]
+		public NavigationManager NavManager { get; set; }
+		protected async Task RemoveCartItem(string cartItemId)
+		{
+			await ShoppingCartService.RemoveItemFromCartAsync(cartItemId);
+			_shoppingCartItems = _shoppingCartItems.Where(i => i.Id != cartItemId).ToList();
+		}
 
-
-		protected override async Task OnInitializedAsync()
+      protected override async Task OnInitializedAsync()
 		{
 			try
 			{
@@ -29,6 +35,10 @@ namespace Edu_Infinite.Apps.Web.Layout
 				CourseCategories = [];
 			}
 			base.OnInitialized();
+		}
+		protected void Navigate(string path)
+		{
+			NavManager.NavigateTo($"/{path}", true);
 		}
 	}
 }

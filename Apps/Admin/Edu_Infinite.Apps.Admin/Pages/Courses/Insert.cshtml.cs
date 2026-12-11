@@ -43,24 +43,21 @@ namespace Edu_Infinite.Apps.Admin.Pages.Courses
 				return Page();
 			}
 
-			// Process files
-			string mainImagePath = null;
-			string introVideoPath = null;
+         // Process Main Image
+         if (Course.MainImage != null)
+         {
+            Course.MainImageUrl = await SaveFileAsync(Course.MainImage,"images/courses");
+         }
 
-			if (Course.MainImage != null)
-			{
-				mainImagePath = await SaveFileAsync(Course.MainImage, "images/courses");
-			}
-
-			if (Course.IntroVideo != null)
-			{
-				introVideoPath = await SaveFileAsync(Course.IntroVideo, "videos/courses");
-			}
-
-			// Map input model to entity
-			var course = _mapper.Map<CourseCreateReqDto>(Course);
-			course.MainImage = mainImagePath;
-			course.IntroVideo = introVideoPath;
+         // Process Intro Video
+         if (Course.IntroVideo != null)
+         {
+            Course.IntroVideoUrl = await SaveFileAsync(Course.IntroVideo, "videos/courses");
+         }
+         // Map input model to entity
+         var course = _mapper.Map<CourseCreateReqDto>(Course);
+			course.MainImage = Course.MainImageUrl;
+			course.IntroVideo = Course.IntroVideoUrl;
 			var result = await _courseService.AddCourseAsync(course);
 			if (result.StatusCode != System.Net.HttpStatusCode.OK)
 				ModelState.AddModelError("", result.ErrorMessage!);

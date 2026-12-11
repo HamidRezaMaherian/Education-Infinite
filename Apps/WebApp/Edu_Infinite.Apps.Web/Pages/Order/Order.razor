@@ -1,0 +1,182 @@
+﻿@page "/order"
+@attribute [Authorize]
+@using Api.Shared.Constants
+<section data-anim="fade" class="breadcrumbs">
+	<div class="container">
+		<div class="row">
+			<div class="col-auto">
+				<div class="breadcrumbs__content">
+
+					<div class="breadcrumbs__item ">
+						<a href="#">صفحه اصلی</a>
+					</div>
+
+					<div class="breadcrumbs__item ">
+						<a href="#">سایر</a>
+					</div>
+
+					<div class="breadcrumbs__item ">
+						<a href="#">فروشگاه</a>
+					</div>
+
+					<div class="breadcrumbs__item ">
+						<a href="#">تسویه حساب</a>
+					</div>
+
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+
+<section class="page-header -type-1">
+	<div class="container">
+		<div class="page-header__content">
+			<div class="row justify-center text-center">
+				<div class="col-auto">
+					<div data-anim="slide-up delay-1">
+
+						<h1 class="page-header__title">تسویه حساب</h1>
+
+					</div>
+
+					<div data-anim="slide-up delay-2">
+
+						<p class="page-header__text">ما ماموریت داریم دوره‌های جذاب و مدیریت‌شده را با قیمتی مناسب ارائه دهیم.</p>
+
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+
+<section class="layout-pt-md layout-pb-lg">
+	<div class="container">
+		<div class="row y-gap-50">
+			<EditForm Model="PaymentModel" OnValidSubmit="HandleSubmittion" class="contact-form row x-gap-30 y-gap-30">
+				<DataAnnotationsValidator />
+				<div class="col-lg-8">
+					<div class="shopCheckout-form">
+						<div class="col-12">
+							<h5 class="text-20">اطلاعات شخصی</h5>
+						</div>
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">نام</label>
+							<input type="text" name="firstName" placeholder="نام">
+						</div>
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">نام خانوادگی</label>
+							<input type="text" name="lastName" placeholder="نام خانوادگی">
+						</div>
+						<div class="col-12">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">نام شرکت</label>
+							<input type="text" name="company" placeholder="نام شرکت">
+						</div>
+
+						<div class="col-12">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">خیابان اصلی</label>
+							<input type="text" name="address" placeholder="خیابان اصلی">
+						</div>
+
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">خیابان فرعی، پلاک، طبقه (اختیاری)</label>
+							<input type="text" name="apartment" placeholder="خیابان فرعی، پلاک، طبقه (اختیاری)">
+						</div>
+
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">استان / شهرستان *</label>
+							<input type="text" name="city" placeholder="استان / شهرستان *">
+						</div>
+
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">شهر *</label>
+							<input type="text" name="state" placeholder="شهر *">
+						</div>
+
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">کدپستی *</label>
+							<input type="text" name="zip" placeholder="کدپستی *">
+						</div>
+
+						<div class="col-sm-6">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">شماره همراه *</label>
+							<input type="text" name="phone" placeholder="شماره همراه *">
+						</div>
+
+						<div class="col-12">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">ایمیل *</label>
+							<input type="email" name="email" placeholder="***@@gmail.com">
+						</div>
+
+						<div class="col-12">
+							<h5 class="text-20 fw-500 pt-30">اطلاعات اضافی</h5>
+						</div>
+						<div class="col-12">
+							<label class="text-16 lh-1 fw-500 text-dark-1 mb-10">یادداشت های سفارش (اختیاری)</label>
+							<textarea name="notes" id="form_notes" rows="8" placeholder="یادداشت های سفارش (اختیاری)"></textarea>
+						</div>
+					</div>
+				</div>
+				<div class="col-lg-4">
+					<div class="">
+						<div class="pt-30 pb-15 bg-white border-light rounded-8 bg-light-4">
+							<h5 class="px-30 text-20 fw-500">
+								سفارشات
+							</h5>
+
+							<div class="d-flex justify-between px-30 mt-25">
+								<div class="py-15 fw-500 text-dark-1">نام کالا</div>
+								<div class="py-15 fw-500 text-dark-1">قیمت نهایی</div>
+							</div>
+
+							@foreach (var item in CartItems)
+							{
+								<div class="d-flex justify-between border-top-dark px-30">
+									<div class="py-15 text-grey">@item.Name</div>
+									<div class="py-15 text-grey">@item.FullPrice تومان</div>
+								</div>
+							}
+						</div>
+
+						<div class="py-30 px-30 bg-white mt-30 border-light rounded-8 bg-light-4">
+							<h5 class="text-20 fw-500">
+								روش های پرداخت
+							</h5>
+
+							<div class="mt-30">
+								<div class="form-radio d-flex items-center">
+									<div class="radio">
+										<input type="radio" name="radio" checked="checked">
+										<div class="radio__mark">
+											<div class="radio__icon"></div>
+										</div>
+									</div>
+									<h5 class="mr-15 text-15 lh-1 fw-500 text-dark-1">پرداخت مستقیم</h5>
+								</div>
+							</div>
+
+							<div class="mt-30">
+								<RadioGroup CheckedValueChanged="(args)=>Console.WriteLine(args)" TValue="int" Name="gateway" Buttons>
+									<Radio Value="@Gateways.Parsian">پارسیان</Radio>
+									<Radio Value="@Gateways.AsanPardakht">آسان پرداخت</Radio>
+									<Radio Value="@Gateways.ParbadVirtual">مجازی پرباد</Radio>
+								</RadioGroup>
+							</div>
+						</div>
+
+						<div class="mt-30">
+							<button type="submit" class="button -md -accent col-12 -uppercase text-white button h-50 px-30 -purple-1 text-white">پرداخت</button>
+						</div>
+					</div>
+				</div>
+			</EditForm>
+		</div>
+	</div>
+</section>
+
+@code {
+
+}

@@ -32,7 +32,7 @@ namespace Edu_Infinite.Apps.Web.Host
 
 					 // confidential client using code flow + PKCE
 					 options.ClientId = "client_web_host";
-					 options.ClientSecret = "secret";
+					 options.ClientSecret = builder.Configuration["Authentication:Oidc:ClientSecret"];
 					 options.ResponseType = "code";
 					 options.ResponseMode = "query";
 
@@ -74,10 +74,9 @@ namespace Edu_Infinite.Apps.Web.Host
 			app.MapControllers()
 				 .RequireAuthorization()
 				 .AsBffApiEndpoint();
-			app.MapGet("bff/signup", (action) =>
+			app.MapGet("bff/signup", async (context) =>
 			{
-				Results.Redirect($"https://localhost:44340/Account/Signup?returnUrl={action.Request.Path}");
-				return Task.CompletedTask;
+				await Results.Redirect($"https://localhost:44340/Account/Signup?returnUrl={context.Request.Path}").ExecuteAsync(context);
 			});
 
 			//app.MapFallbackToFile("index.html");

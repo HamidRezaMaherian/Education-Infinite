@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Keep local archives and Identity signing material out of new commits.
+*.[zZ][iI][pP]
+*.[rR][aA][rR]
+*.7z
+*.tar
+*.gz
+Subdomains/Identity/Edu_Infinite.Identity.API/keys/

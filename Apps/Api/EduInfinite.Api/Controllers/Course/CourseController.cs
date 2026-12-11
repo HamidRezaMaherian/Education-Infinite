@@ -1,10 +1,8 @@
-﻿using Asp.Versioning;
-using AutoMapper;
+﻿using AutoMapper;
 using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.Course.Core.Specs;
 using Edu_Infinite.SharedKernel;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -12,9 +10,9 @@ using Swashbuckle.AspNetCore.Annotations;
 
 namespace Edu_Infinite.Api.Controllers.Course
 {
-   [Route("api/course/[action]")]
+	[Route("api/course/[action]")]
    [ApiController]
-   [ApiVersion("1.0")]
+   //[ApiVersion("1.0")]
    public class CourseController : ControllerBase
    {
       private readonly IQueryRepository<CourseDefinition> _repo;
@@ -74,19 +72,11 @@ namespace Edu_Infinite.Api.Controllers.Course
          await eventPublisher.Publish(courseDefinition);
          return Ok();
       }
-      [HttpPost]
-      [SwaggerOperation(Summary = "add course definition")]
-      [ProducesResponseType(200)]
-      [ProducesResponseType(400)]
-      public IActionResult AddCourse([FromBody] CourseCreateReqDto reqDto)
-      {
-         return Ok();
-      }
    }
 
-   [Route("api/course/[action]")]
+   [Route("api/admin/course/[action]")]
    [ApiController]
-   [ApiVersion("2.0")]
+   //[ApiVersion("2.0")]
    //[Authorize]
    public class AdminCourseController : ControllerBase
    {
@@ -106,7 +96,7 @@ namespace Edu_Infinite.Api.Controllers.Course
       [ProducesResponseType(400)]
       public async Task<ActionResult<CourseDefinitionDto>> Filter([FromQuery] CourseFilterReqDto reqDto)
       {
-         var queryRes = await _repo.ListAsync(new CourseListFilterSpec(reqDto.PageNumber, reqDto.PageSize, filterIsActive: false));
+          var queryRes = await _repo.ListAsync(new CourseListFilterSpec(reqDto.PageNumber, reqDto.PageSize, filterIsActive: false));
          var apiRes = _mapper.Map<List<CourseDefinitionDto>>(queryRes);
          return Ok(apiRes);
       }

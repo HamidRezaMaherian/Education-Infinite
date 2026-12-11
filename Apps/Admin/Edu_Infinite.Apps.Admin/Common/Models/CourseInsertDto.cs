@@ -26,12 +26,18 @@ namespace Edu_Infinite.Apps.Admin.Common.Models
 		public SkillLevel Level { get; set; }
 
 		[BindProperty]
-		[Required(ErrorMessage = "Main image is required.")]
+		//[Required(ErrorMessage = "Main image is required.")]
 		public IFormFile MainImage { get; set; }
 
 		[BindProperty]
-		[Required(ErrorMessage = "Intro video is required.")]
+		//[Required(ErrorMessage = "Intro video is required.")]
 		public IFormFile IntroVideo { get; set; }
 
-	}
+      [BindProperty]
+      public string MainImageUrl { get; set; }
+
+
+      [BindProperty]
+      public string IntroVideoUrl { get; set; }
+   }
 }
