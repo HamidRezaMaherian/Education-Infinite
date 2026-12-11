@@ -20,14 +20,13 @@ namespace Edu_Infinite.Apps.Web.Pages.Order
 		{
 			PaymentModel = new PaymentDefinition
 			{
-				Amount = CartItems.Sum(i => i.FullPrice),
 				SelectedGateway = Api.Shared.Constants.Gateways.ParbadVirtual,
-				GenerateTrackingNumberAutomatically = false,
 				TrackingNumber = Random.Shared.Next(1, 1000000)
 			};
 			try
 			{
 				CartItems = await ShoppingCartService.GetCartItemsAsync();
+				PaymentModel.Amount = CartItems.Sum(i => i.FullPrice);
 			}
 			catch
 			{
@@ -40,6 +39,7 @@ namespace Edu_Infinite.Apps.Web.Pages.Order
 		{
 			// Serialize model to JSON for JavaScript
 			var json = JsonSerializer.Serialize(PaymentModel);
+			Console.WriteLine(json);
 			await JSRuntime.InvokeVoidAsync("submitFormViaPost", json, "https://localhost:44341/payment/pay");
 		}
 	}

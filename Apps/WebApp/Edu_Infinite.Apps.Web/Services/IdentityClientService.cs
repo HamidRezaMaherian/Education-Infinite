@@ -1,27 +1,22 @@
 ﻿using Edu_Infinite.Identity.Shared.Dtos;
+using MediatR;
 using RestSharp;
+using System.Net.Http.Json;
 
 namespace Edu_Infinite.Apps.Web.Services
 {
 	public class IdentityClientService
 	{
-		private readonly RestClient _client;
+		private readonly HttpClient _client;
 
-		public IdentityClientService(IConfiguration configuration)
+		public IdentityClientService(IHttpClientFactory httpClientFac)
 		{
-			var options = new RestClientOptions("https://localhost:44340");
+         _client = httpClientFac.CreateClient("backend");
+      }
 
-			_client = new RestClient(options);
-
-		}
-
-		public Task<InstructorDto> GetByUserName(string userName=null)
+      public Task<InstructorDto> GetByUserName(string userName=null)
 		{
-			var request = new RestRequest("/api/Instructor/GetByUserName/{userName}");
-			//foreach (var prop in typeof(IdentityFilterReqDto).GetProperties())
-			if (userName is not null)
-				request.AddUrlSegment("userName", userName);
-			return _client.GetAsync<InstructorDto>(request);
+			return _client.GetFromJsonAsync<InstructorDto>($"/api/Instructor/GetByUserName/{userName}");
 		}
 	}
 }

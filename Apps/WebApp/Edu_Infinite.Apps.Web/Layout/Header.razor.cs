@@ -28,14 +28,19 @@ namespace Edu_Infinite.Apps.Web.Layout
 			try
 			{
 				CourseCategories = await CourseClientService.SearchCourseCategoriesByFilter(new CourseCategoryFilterReqDto() { PageNumber = 1, PageSize = 10 });
-				_shoppingCartItems = await ShoppingCartService.GetCartItemsAsync();
 			}
-			catch
+			catch 
 			{
 				CourseCategories = [];
 			}
 			base.OnInitialized();
 		}
+      protected override async Task OnAfterRenderAsync(bool firstRender)
+      {
+			if(firstRender)
+				_shoppingCartItems = await ShoppingCartService.GetCartItemsAsync();
+         await base.OnAfterRenderAsync(firstRender);
+      }
 		protected void Navigate(string path)
 		{
 			NavManager.NavigateTo($"/{path}", true);

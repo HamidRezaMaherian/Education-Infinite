@@ -1,13 +1,13 @@
 ﻿using Edu_Infinite.SharedKernel;
 using MediatR;
 
-namespace Edu_Infinite.Course.Infrastructure.Services
+namespace Edu_Infinite.Api.Services
 {
-   internal class CourseEntityEventPublisher : IEntityEventPublisher
+   internal class GeneralEntityEventPublisher : IEntityEventPublisher
    {
       private readonly IMediator mediator;
 
-      public CourseEntityEventPublisher(IMediator mediator)
+      public GeneralEntityEventPublisher(IMediator mediator)
       {
          this.mediator = mediator;
       }
@@ -20,11 +20,11 @@ namespace Edu_Infinite.Course.Infrastructure.Services
                var res = await mediator.Send((item as ITransactionRequest<T>)!);
                if (res.IsSuccessfull)
                {
-						_ = mediator.Publish(res.Model);
+                  _ = mediator.Publish(res.Model);
                }
             }
             else
-					_ = mediator.Publish(item);
+               _ = mediator.Publish(item);
          }
       }
    }

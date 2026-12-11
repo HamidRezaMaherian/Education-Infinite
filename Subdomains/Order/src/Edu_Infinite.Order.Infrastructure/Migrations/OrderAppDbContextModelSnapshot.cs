@@ -17,12 +17,12 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.3")
+                .HasAnnotation("ProductVersion", "9.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Basket.BasketDefinition", b =>
+            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -37,25 +37,28 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
                     b.Property<bool>("IsDelete")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("PaymentTrackingNumber")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("TotalPrice")
-                        .HasPrecision(3)
-                        .HasColumnType("decimal(3,2)");
+                        .HasPrecision(6)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Baskets");
+                    b.ToTable("Orders");
                 });
 
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Basket.BasketItem", b =>
+            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid?>("BasketDefinitionId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedDateTime")
                         .HasColumnType("datetime2");
@@ -69,60 +72,26 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("BasketDefinitionId");
-
-                    b.ToTable("BasketItems");
-                });
-
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("BasketId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsDelete")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal>("TotalPrice")
-                        .HasPrecision(3)
-                        .HasColumnType("decimal(3,2)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BasketId")
-                        .IsUnique();
+                    b.HasIndex("OrderId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("OrderItems");
                 });
 
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Basket.BasketItem", b =>
+            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderItem", b =>
                 {
-                    b.HasOne("Edu_Infinite.Order.Core.Aggregates.Basket.BasketDefinition", null)
+                    b.HasOne("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", null)
                         .WithMany("Items")
-                        .HasForeignKey("BasketDefinitionId");
-                });
-
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", b =>
-                {
-                    b.HasOne("Edu_Infinite.Order.Core.Aggregates.Basket.BasketDefinition", null)
-                        .WithOne()
-                        .HasForeignKey("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", "BasketId")
+                        .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Basket.BasketDefinition", b =>
+            modelBuilder.Entity("Edu_Infinite.Order.Core.Aggregates.Order.OrderDefinition", b =>
                 {
                     b.Navigation("Items");
                 });

@@ -1,4 +1,3 @@
-// Function to submit form via traditional HTTP POST
 function submitFormViaPost(formDataJson, actionUrl) {
    try {
       const formData = JSON.parse(formDataJson);

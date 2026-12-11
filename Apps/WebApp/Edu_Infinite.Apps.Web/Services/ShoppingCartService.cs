@@ -27,8 +27,8 @@
 
 		public async Task<List<ShoppingCartItem>> GetCartItemsAsync()
 		{
-			var jsonData = await _localStorage.GetItemAsync<string>(CartKey);
-			if (jsonData == null) return new List<ShoppingCartItem>();
+         var jsonData = await _localStorage.GetItemAsync<string>(CartKey);
+         if (jsonData == null) return [];
 
 			var cartWithHash = JsonSerializer.Deserialize<ShoppingCartWithHash>(jsonData);
 

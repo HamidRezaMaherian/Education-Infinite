@@ -1,105 +1,114 @@
 ﻿using Edu_Infinite.Api.Shared.Dtos.Order;
+using Edu_Infinite.Order.Core.Aggregates.Order;
+using Edu_Infinite.SharedKernel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Parbad;
 using Parbad.AspNetCore;
-using System.Threading.Tasks;
 
 namespace Edu_Infinite.Api.Controllers.Order;
 
 public class PaymentController : Controller
 {
-    private readonly IOnlinePayment _onlinePayment;
+   private readonly IOnlinePayment _onlinePayment;
+   private readonly IEntityEventPublisher eventPublisher;
 
-    public PaymentController(IOnlinePayment onlinePayment)
-    {
-        _onlinePayment = onlinePayment;
-    }
+   public PaymentController(IOnlinePayment onlinePayment, IEntityEventPublisher eventPublisher)
+   {
+      _onlinePayment = onlinePayment;
+      this.eventPublisher = eventPublisher;
+   }
 
-    [HttpGet]
-    public IActionResult Pay()
-    {
-        return View(new PaymentDefinition());
-    }
+   [HttpGet]
+   public IActionResult Pay()
+   {
+      return View(new PaymentDefinition());
+   }
 
-    [HttpPost]
-    public async Task<IActionResult> Pay(PaymentDefinition viewModel)
-    {
-        var callbackUrl = Url.Action("Verify", "Payment", null, Request.Scheme);
+   [HttpPost]
+   [Authorize]
+   public async Task<IActionResult> Pay(PaymentDefinition viewModel)
+   {
+      var callbackUrl = Url.Action("Verify", "Payment", null, Request.Scheme);
 
-        var result = await _onlinePayment.RequestAsync(invoice =>
-                                                       {
-                                                           invoice
-                                                              .SetAmount(viewModel.Amount)
-                                                              .SetCallbackUrl(callbackUrl)
-                                                              .SetGateway(viewModel.SelectedGateway.ToString());
+      var result = await _onlinePayment.RequestAsync(invoice =>
+                                                     {
+                                                        invoice
+                                                             .SetAmount(viewModel.Amount)
+                                                             .SetCallbackUrl(callbackUrl)
+                                                             .SetGateway(viewModel.SelectedGateway.ToString());
 
-                                                           if (viewModel.GenerateTrackingNumberAutomatically)
-                                                           {
-                                                               invoice.UseAutoIncrementTrackingNumber();
-                                                           }
-                                                           else
-                                                           {
-                                                               invoice.SetTrackingNumber(viewModel.TrackingNumber);
-                                                           }
-                                                       });
+                                                        if (viewModel.GenerateTrackingNumberAutomatically)
+                                                        {
+                                                           invoice.UseAutoIncrementTrackingNumber();
+                                                        }
+                                                        else
+                                                        {
+                                                           invoice.SetTrackingNumber(viewModel.TrackingNumber);
+                                                        }
+                                                     });
 
-        // Note: Save the result.TrackingNumber in your database.
+      // Note: Save the result.TrackingNumber in your database.
+      var orderDefinition = new OrderDefinition((int)result.TrackingNumber, HttpContext.User.Identity!.Name, result.Amount);
+      orderDefinition.SaveCourse();
+      await eventPublisher.Publish(orderDefinition);
 
-        if (result.IsSucceed)
-        {
-            return result.GatewayTransporter.TransportToGateway();
-        }
 
-        return View("PayRequestError", result);
-    }
+      if (result.IsSucceed)
+      {
+         return result.GatewayTransporter.TransportToGateway();
+      }
 
-    [HttpGet, HttpPost]
-    public async Task<IActionResult> Verify()
-    {
-        var invoice = await _onlinePayment.FetchAsync();
+      return View("PayRequestError", result);
+   }
 
-        // Check if the invoice is new or it's already processed before.
-        if (invoice.Status == PaymentFetchResultStatus.AlreadyProcessed)
-        {
-            // You can also see if the invoice is already verified before.
-            var isAlreadyVerified = invoice.IsAlreadyVerified;
+   [HttpGet, HttpPost]
+   public async Task<IActionResult> Verify()
+   {
+      var invoice = await _onlinePayment.FetchAsync();
 
-            return Content("The payment is already processed before.");
-        }
+      // Check if the invoice is new or it's already processed before.
+      if (invoice.Status == PaymentFetchResultStatus.AlreadyProcessed)
+      {
+         // You can also see if the invoice is already verified before.
+         var isAlreadyVerified = invoice.IsAlreadyVerified;
 
-        // This is an example of cancelling an invoice when you think that the payment process must be stopped.
-        if (!Is_There_Still_Product_In_Shop(invoice.TrackingNumber))
-        {
-            var cancelResult = await _onlinePayment.CancelAsync(invoice, cancellationReason: "Sorry, We have no more products to sell.");
+         return Content("The payment is already processed before.");
+      }
 
-            return View("CancelResult", cancelResult);
-        }
+      // This is an example of cancelling an invoice when you think that the payment process must be stopped.
+      if (!Is_There_Still_Product_In_Shop(invoice.TrackingNumber))
+      {
+         var cancelResult = await _onlinePayment.CancelAsync(invoice, cancellationReason: "Sorry, We have no more products to sell.");
 
-        var verifyResult = await _onlinePayment.VerifyAsync(invoice);
+         return View("CancelResult", cancelResult);
+      }
 
-        // Note: Save the verifyResult.TransactionCode in your database.
+      var verifyResult = await _onlinePayment.VerifyAsync(invoice);
 
-        return View(verifyResult);
-    }
+      // Note: Save the verifyResult.TransactionCode in your database.
 
-    [HttpGet]
-    public IActionResult Refund()
-    {
-        return View();
-    }
+      return RedirectPermanent("");
+   }
 
-    [HttpPost]
-    public async Task<IActionResult> Refund(RefundModel viewModel)
-    {
-        var result = await _onlinePayment.RefundCompletelyAsync(viewModel.TrackingNumber);
+   [HttpGet]
+   public IActionResult Refund()
+   {
+      return View();
+   }
 
-        return View("RefundResult", result);
-    }
+   [HttpPost]
+   public async Task<IActionResult> Refund(RefundModel viewModel)
+   {
+      var result = await _onlinePayment.RefundCompletelyAsync(viewModel.TrackingNumber);
 
-    private static bool Is_There_Still_Product_In_Shop(long trackingNumber)
-    {
-        // Yes, we still have products :)
+      return View("RefundResult", result);
+   }
 
-        return true;
-    }
+   private static bool Is_There_Still_Product_In_Shop(long trackingNumber)
+   {
+      // Yes, we still have products :)
+
+      return true;
+   }
 }
