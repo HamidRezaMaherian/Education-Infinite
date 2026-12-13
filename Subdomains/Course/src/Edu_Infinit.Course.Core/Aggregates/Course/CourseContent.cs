@@ -29,6 +29,11 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 	}
 	public class CourseVideoContent : CourseContent
 	{
+		// EF reads the saved metadata without reopening the video.
+		private CourseVideoContent() : base(0, null!, null!)
+		{
+		}
+
 		public CourseVideoContent(int sectionId, string title, Blob content) : base(sectionId, title, content)
 		{
 			using var mediaInfo = new MediaInfo();

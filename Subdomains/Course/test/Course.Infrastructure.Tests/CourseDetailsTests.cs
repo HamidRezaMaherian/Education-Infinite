@@ -14,7 +14,7 @@ namespace Course.Infrastructure.Tests
    public class CourseDetailsTests
    {
       [Test]
-      public async Task Details_read_registered_sections_and_their_document_from_a_fresh_context()
+      public async Task Details_read_course_metadata_and_section_media_from_a_fresh_context()
       {
          await using var connection = new SqliteConnection("Data Source=:memory:");
          await connection.OpenAsync();
@@ -54,17 +54,30 @@ namespace Course.Infrastructure.Tests
 
          section.AddContent(new CourseDocumentContent(0, "Exercise notes", new Blob("https://example.invalid/notes.pdf")));
          await using (var context = new CourseAppDbContext(options))
+         {
             await new CourseRepository(context).AddContent(section.Events.OfType<ContentAddedEvent>().Single().Content);
+            // Seed a persisted video without opening a file or invoking MediaInfo.
+            await context.Database.ExecuteSqlInterpolatedAsync($"""
+               INSERT INTO Contents (Content, CreatedDateTime, Discriminator, IsActive, IsDelete, SectionId, Size, Title)
+               VALUES ({"https://example.invalid/lesson.mp4"}, {DateTime.UnixEpoch}, {"CourseVideoContent"}, {true}, {false}, {section.Id}, {42f}, {"Lesson video"})
+               """);
+         }
 
          await using (var context = new CourseAppDbContext(options))
          {
             var repository = new CourseRepository(context);
             var details = await repository.SingleOrDefaultAsync(new GetFullCourseInfoSpec(course.Id.ToString()));
             Assert.That(details, Is.Not.Null);
-            var sections = details!.Sections.ToArray();
+            Assert.That(details!.Description, Is.EqualTo("Description"));
+            Assert.That(details.MainImage.ToString(), Is.EqualTo("https://example.invalid/cover.png"));
+            Assert.That(details.IntroVideo.ToString(), Is.EqualTo("https://example.invalid/intro.mp4"));
+            var sections = details.Sections.ToArray();
             Assert.That(sections.Select(i => i.Name), Is.EqualTo(new[] { "Z Introduction", "A Exercises" }));
             Assert.That(sections[0].Contents, Is.Empty);
-            Assert.That(sections[1].Contents.Single().Title, Is.EqualTo("Exercise notes"));
+            Assert.That(sections[1].Contents.OfType<CourseDocumentContent>().Single().Title, Is.EqualTo("Exercise notes"));
+            var video = sections[1].Contents.OfType<CourseVideoContent>().Single();
+            Assert.That(video.Title, Is.EqualTo("Lesson video"));
+            Assert.That(video.Size, Is.EqualTo(42f));
          }
       }
    }
