@@ -1,0 +1,42 @@
+@page "/course/drafts"
+@model Edu_Infinite.Apps.Admin.Pages.Courses.DraftsModel
+
+<div class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="card">
+            <div class="card-header align-items-center">
+                <h1 class="card-title">پیش‌نویس‌های دوره</h1>
+                <a asp-page="Draft" class="btn btn-primary">ساخت پیش‌نویس</a>
+            </div>
+            <div class="card-body">
+                @if (Model.Drafts.Count == 0)
+                {
+                    <p>در این صفحه پیش‌نویسی وجود ندارد.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var draft in Model.Drafts)
+                        {
+                            <li class="list-group-item d-flex align-items-center justify-content-between">
+                                <span>@draft.Name</span>
+                                <a asp-page="Draft" asp-route-id="@draft.Id" class="btn btn-sm btn-light-primary">ویرایش</a>
+                            </li>
+                        }
+                    </ul>
+                }
+                <div class="d-flex gap-3 mt-5">
+                    @if (Model.PageNumber > 1)
+                    {
+                        <a asp-page="Drafts" asp-route-pageNumber="@(Model.PageNumber - 1)" class="btn btn-sm btn-light">قبلی</a>
+                    }
+                    @if (Model.HasNextPage)
+                    {
+                        <a asp-page="Drafts" asp-route-pageNumber="@(Model.PageNumber + 1)" class="btn btn-sm btn-light">بعدی</a>
+                    }
+                    <a asp-page="List" class="btn btn-sm btn-light">فهرست دوره‌ها</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

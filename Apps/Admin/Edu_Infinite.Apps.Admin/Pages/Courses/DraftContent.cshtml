@@ -1,0 +1,109 @@
+@page "/course/draft/{id:guid}/section/{sectionId:int}/content"
+@model Edu_Infinite.Apps.Admin.Pages.Courses.DraftContentModel
+@using Edu_Infinite.Api.Shared.Dtos.Course
+
+<div class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="card">
+            <div class="card-header align-items-center">
+                <h1 class="card-title">محتوای سرفصل</h1>
+                <a asp-page="Draft" asp-route-id="@Model.DraftId" class="btn btn-light">بازگشت به پیش‌نویس</a>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-route-id="@Model.DraftId" asp-route-sectionId="@Model.SectionId">
+                    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+                    <input asp-for="Activity.Id" type="hidden" />
+                    <input asp-for="Activity.Kind" type="hidden" />
+                    <div class="mb-4">
+                        <label asp-for="Activity.Title" class="form-label">عنوان</label>
+                        <input asp-for="Activity.Title" class="form-control" />
+                    </div>
+                    @if (Model.Activity.Kind is CourseDraftActivityKind.Document or CourseDraftActivityKind.Video)
+                    {
+                        <div class="mb-4">
+                            <label asp-for="Activity.Url" class="form-label">لینک فایل</label>
+                            <input asp-for="Activity.Url" type="url" class="form-control" />
+                        </div>
+                        @if (Model.Activity.Kind == CourseDraftActivityKind.Video)
+                        {
+                            <div class="mb-4">
+                                <label asp-for="Activity.Size" class="form-label">اندازهٔ ویدئو</label>
+                                <input asp-for="Activity.Size" type="number" min="0" step="any" class="form-control" />
+                            </div>
+                        }
+                    }
+                    else if (Model.Activity.Kind == CourseDraftActivityKind.Assignment)
+                    {
+                        <div class="mb-4">
+                            <label asp-for="Activity.Instructions" class="form-label">دستور تمرین</label>
+                            <textarea asp-for="Activity.Instructions" class="form-control" rows="4"></textarea>
+                        </div>
+                    }
+                    else if (Model.Activity.Kind == CourseDraftActivityKind.Quiz)
+                    {
+                        <div id="quiz-questions">
+                            @for (var index = 0; index < Model.Activity.Questions.Count; index++)
+                            {
+                                <fieldset class="border rounded p-4 mb-4">
+                                    <label asp-for="Activity.Questions[index].Prompt" class="form-label">متن سؤال</label>
+                                    <input asp-for="Activity.Questions[index].Prompt" class="form-control mb-3" />
+                                    <label asp-for="Activity.Questions[index].Options" class="form-label">گزینه‌ها، هر گزینه در یک خط</label>
+                                    <textarea asp-for="Activity.Questions[index].Options" class="form-control mb-3" rows="3"></textarea>
+                                    <label asp-for="Activity.Questions[index].CorrectOption" class="form-label">شمارهٔ گزینهٔ صحیح (از ۱)</label>
+                                    <input asp-for="Activity.Questions[index].CorrectOption" type="number" min="1" class="form-control" />
+                                    <button class="btn btn-sm btn-light-danger mt-3" type="button" data-remove-question>حذف سؤال</button>
+                                </fieldset>
+                            }
+                        </div>
+                        <button id="add-question" class="btn btn-light-primary mb-4" type="button">افزودن سؤال</button>
+                        <template id="question-template">
+                            <fieldset class="border rounded p-4 mb-4">
+                                <label class="form-label">متن سؤال
+                                    <input data-field="Prompt" class="form-control mb-3" required />
+                                </label>
+                                <label class="form-label d-block">گزینه‌ها، هر گزینه در یک خط
+                                    <textarea data-field="Options" class="form-control mb-3" rows="3" required></textarea>
+                                </label>
+                                <label class="form-label">شمارهٔ گزینهٔ صحیح (از ۱)
+                                    <input data-field="CorrectOption" class="form-control" type="number" min="1" value="1" required />
+                                </label>
+                                <button class="btn btn-sm btn-light-danger mt-3" type="button" data-remove-question>حذف سؤال</button>
+                            </fieldset>
+                        </template>
+                        <script>
+                            (() => {
+                                const questions = document.getElementById("quiz-questions");
+
+                                function reindexQuestions() {
+                                    Array.from(questions.children).forEach((question, index) => {
+                                        for (const input of question.querySelectorAll("input, textarea")) {
+                                            const field = input.dataset.field || input.name.split(".").pop();
+                                            input.name = "Activity.Questions[" + index + "]." + field;
+                                            input.id = "question-" + index + "-" + field;
+                                            const label = input.previousElementSibling;
+                                            if (label?.tagName === "LABEL") label.htmlFor = input.id;
+                                        }
+                                    });
+                                }
+
+                                document.getElementById("add-question").addEventListener("click", () => {
+                                    const row = document.getElementById("question-template").content.cloneNode(true);
+                                    questions.append(row);
+                                    reindexQuestions();
+                                });
+                                questions.addEventListener("click", event => {
+                                    const remove = event.target.closest("[data-remove-question]");
+                                    if (remove && questions.children.length > 1) {
+                                        remove.closest("fieldset").remove();
+                                        reindexQuestions();
+                                    }
+                                });
+                            })();
+                        </script>
+                    }
+                    <div><button class="btn btn-primary" type="submit">ذخیرهٔ محتوا</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

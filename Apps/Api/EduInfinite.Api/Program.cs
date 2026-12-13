@@ -1,4 +1,5 @@
 using Edu_Infinite.Api.Services;
+using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.SharedKernel;
 using FluentValidation;
 using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
@@ -21,12 +22,15 @@ builder.Services.AddSwaggerGen(cfg =>
 builder.Services.AddAuthentication()
     .AddJwtBearer(options =>
     {
-       options.Authority = "https://localhost:44340";
+       options.Authority = builder.Configuration["Identity:Authority"] ?? "https://localhost:44340";
        options.TokenValidationParameters.ValidateAudience = false;
        options.MapInboundClaims = true;
     });
 builder.Services.AddAuthorization(options =>
 {
+   options.AddPolicy(CourseDraftAccess.Policy, policy =>
+      policy.AddAuthenticationSchemes(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)
+         .RequireAuthenticatedUser().RequireAssertion(context => CourseDraftAccess.Allows(context.User)));
    //options.AddPolicy("ApiScope", policy =>
    //{
    //   policy.RequireAuthenticatedUser();
