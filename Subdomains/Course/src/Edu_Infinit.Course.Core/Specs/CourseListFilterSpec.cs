@@ -10,7 +10,7 @@ namespace Edu_Infinite.Course.Core.Specs
       {
          if (categoryId is not null)
             Query.Where(i => i.CategoryId == Guid.Parse(categoryId));
-         Query.Include("Category");
+         Query.Where(i => !i.IsDraft).Include("Category");
       }
    }
 }
