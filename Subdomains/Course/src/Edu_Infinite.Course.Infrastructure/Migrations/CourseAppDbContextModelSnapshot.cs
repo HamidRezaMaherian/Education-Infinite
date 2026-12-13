@@ -17,7 +17,7 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.3")
+                .HasAnnotation("ProductVersion", "8.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -50,6 +50,41 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.HasIndex("ParentId");
 
                     b.ToTable("Categories");
+                });
+
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SectionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId");
+
+                    b.ToTable("Assignments", (string)null);
                 });
 
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseComment", b =>
@@ -137,7 +172,7 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
 
                     b.ToTable("Contents");
 
-                    b.HasDiscriminator<string>("Discriminator").HasValue("CourseContent");
+                    b.HasDiscriminator().HasValue("CourseContent");
 
                     b.UseTphMappingStrategy();
                 });
@@ -197,6 +232,41 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("Courses");
+                });
+
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseQuiz", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SectionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId");
+
+                    b.ToTable("Quizzes", (string)null);
                 });
 
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseRate", b =>
@@ -284,6 +354,15 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                         .HasForeignKey("ParentId");
                 });
 
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseAssignment", b =>
+                {
+                    b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseSection", null)
+                        .WithMany("Assignments")
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseComment", b =>
                 {
                     b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseDefinition", null)
@@ -315,6 +394,15 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseQuiz", b =>
+                {
+                    b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseSection", null)
+                        .WithMany("Quizzes")
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseRate", b =>
@@ -358,7 +446,11 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
 
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseSection", b =>
                 {
+                    b.Navigation("Assignments");
+
                     b.Navigation("Contents");
+
+                    b.Navigation("Quizzes");
                 });
 #pragma warning restore 612, 618
         }

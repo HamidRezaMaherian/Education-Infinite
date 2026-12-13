@@ -22,6 +22,24 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
       public string Name { get; private set; }
       public ICollection<CourseContent> Contents { get; private set; } = new List<CourseContent>();
 
+      private readonly List<CourseQuiz> _quizzes = new();
+      public IReadOnlyCollection<CourseQuiz> Quizzes => _quizzes.AsReadOnly();
+
+      private readonly List<CourseAssignment> _assignments = new();
+      public IReadOnlyCollection<CourseAssignment> Assignments => _assignments.AsReadOnly();
+
+      public void AddQuiz(CourseQuiz quiz)
+      {
+         quiz.SectionId = Id;
+         _quizzes.Add(quiz);
+      }
+
+      public void AddAssignment(CourseAssignment assignment)
+      {
+         assignment.SectionId = Id;
+         _assignments.Add(assignment);
+      }
+
       public void AddContent(CourseContent content)
       {
          content.SectionId = Id;
