@@ -18,13 +18,15 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
       {
          Id = id;
       }
-      public Guid DefinitionId { get; private set; }
+      public Guid DefinitionId { get; internal set; }
       public string Name { get; private set; }
-      public ICollection<CourseContent> Contents { get; private set; }
+      public ICollection<CourseContent> Contents { get; private set; } = new List<CourseContent>();
 
       public void AddContent(CourseContent content)
       {
-         _events.Add(new ContentAddedEvent(Id,content));
+         content.SectionId = Id;
+         Contents.Add(content);
+         _events.Add(new ContentAddedEvent(Id, content));
       }
    }
 }
