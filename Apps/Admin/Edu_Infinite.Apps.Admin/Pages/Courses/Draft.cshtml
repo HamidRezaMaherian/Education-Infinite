@@ -1,0 +1,110 @@
+@page "/course/draft/{id:guid?}"
+@model Edu_Infinite.Apps.Admin.Pages.Courses.DraftModel
+@using Edu_Infinite.Course.Core.Aggregates.Constants
+@using Edu_Infinite.Api.Shared.Dtos.Course
+
+<div class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="card mb-6">
+            <div class="card-header align-items-center">
+                <h1 class="card-title">@(Model.DraftId.HasValue ? "ویرایش پیش‌نویس دوره" : "ساخت پیش‌نویس دوره")</h1>
+                <a asp-page="Drafts" class="btn btn-light">پیش‌نویس‌ها</a>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-page="Draft" asp-route-id="@Model.DraftId">
+                    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+                    <div class="row g-5">
+                        <div class="col-md-6">
+                            <label asp-for="Course.Name" class="form-label">نام دوره</label>
+                            <input asp-for="Course.Name" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.CategoryId" class="form-label">دسته‌بندی</label>
+                            <select asp-for="Course.CategoryId" asp-items="Model.Categories" class="form-select">
+                                <option value="">انتخاب دسته‌بندی</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Course.ShortDescription" class="form-label">توضیح کوتاه</label>
+                            <textarea asp-for="Course.ShortDescription" class="form-control"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Course.Description" class="form-label">توضیحات کامل</label>
+                            <textarea asp-for="Course.Description" class="form-control" rows="4"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.Level" class="form-label">سطح مهارت</label>
+                            <select asp-for="Course.Level" class="form-select">
+                                <option value="@((int)SkillLevel.BEGINNER)">مبتدی</option>
+                                <option value="1">متوسط</option>
+                                <option value="2">پیشرفته</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.FullPrice" class="form-label">قیمت</label>
+                            <input asp-for="Course.FullPrice" type="number" step="0.01" min="0" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.MainImage" class="form-label">لینک تصویر جلد</label>
+                            <input asp-for="Course.MainImage" type="url" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.IntroVideo" class="form-label">لینک ویدئوی معرفی</label>
+                            <input asp-for="Course.IntroVideo" type="url" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Course.InstructorUserName" class="form-label">نام کاربری مدرس</label>
+                            <input asp-for="Course.InstructorUserName" readonly="@Model.DraftId.HasValue" class="form-control" />
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-6" type="submit">ذخیرهٔ پیش‌نویس</button>
+                </form>
+            </div>
+        </div>
+        @if (Model.DraftId.HasValue)
+        {
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">سرفصل‌ها</h2></div>
+                <div class="card-body">
+                    @foreach (var item in Model.Sections)
+                    {
+                        <form method="post" asp-page-handler="Section" asp-route-id="@Model.DraftId" class="mb-4">
+                            <input type="hidden" name="sectionId" value="@item.Id" />
+                            <label class="form-label" for="section-@item.Id">نام سرفصل</label>
+                            <div class="d-flex gap-3">
+                                <input id="section-@item.Id" name="name" value="@item.Name" required maxlength="200" class="form-control" />
+                                <button class="btn btn-light-primary" type="submit">ذخیره</button>
+                            </div>
+                        </form>
+                        <div class="d-flex gap-2 flex-wrap mb-4">
+                            @foreach (var activity in item.Activities)
+                            {
+                                <a asp-page="DraftContent" asp-route-id="@Model.DraftId" asp-route-sectionId="@item.Id"
+                                   asp-route-kind="@activity.Kind" asp-route-activityId="@activity.Id"
+                                   class="btn btn-sm btn-light">@activity.Title</a>
+                            }
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap mb-7">
+                            @foreach (var (kind, label) in new[] {
+                                (CourseDraftActivityKind.Document, "افزودن سند"),
+                                (CourseDraftActivityKind.Video, "افزودن ویدئو"),
+                                (CourseDraftActivityKind.Quiz, "افزودن کوئیز"),
+                                (CourseDraftActivityKind.Assignment, "افزودن تمرین") })
+                            {
+                                <a asp-page="DraftContent" asp-route-id="@Model.DraftId" asp-route-sectionId="@item.Id"
+                                   asp-route-kind="@kind" class="btn btn-sm btn-light-primary">@label</a>
+                            }
+                        </div>
+                    }
+                    <form method="post" asp-page-handler="Section" asp-route-id="@Model.DraftId">
+                        <label class="form-label" for="new-section">سرفصل جدید</label>
+                        <div class="d-flex gap-3">
+                            <input id="new-section" name="name" required maxlength="200" class="form-control" />
+                            <button class="btn btn-primary" type="submit">افزودن</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

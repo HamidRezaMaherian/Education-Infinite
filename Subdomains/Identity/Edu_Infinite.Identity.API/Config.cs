@@ -24,7 +24,8 @@ public static class Config
 	public static IEnumerable<ApiScope> ApiScopes =>
 		 [
 			  new ApiScope(name: "api.course.read", displayName: "My API"),
-				new ApiScope(name: "api.course.write", displayName: "My API")
+				new ApiScope(name: "api.course.write", displayName: "My API",
+               userClaims: [JwtClaimTypes.Role, System.Security.Claims.ClaimTypes.Role])
 		 ];
 
 	public static IEnumerable<Client> Clients =>

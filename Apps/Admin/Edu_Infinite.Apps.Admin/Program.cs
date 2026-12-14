@@ -20,7 +20,7 @@ namespace Edu_Infinite.Apps.Admin
           .AddCookie("Cookies")
           .AddOpenIdConnect("oidc", options =>
           {
-             options.Authority = "https://localhost:5001";
+             options.Authority = builder.Configuration["Identity:Authority"] ?? "https://localhost:44340";
 
              options.ClientId = "admin_web";
              options.ClientSecret = "secret";
@@ -29,6 +29,7 @@ namespace Edu_Infinite.Apps.Admin
              options.Scope.Clear();
              options.Scope.Add("openid");
              options.Scope.Add("profile");
+             options.Scope.Add("api.course.write");
              //options.Scope.Add("verification");
              //options.ClaimActions.MapJsonKey("email_verified", "email_verified");
              options.GetClaimsFromUserInfoEndpoint = true;

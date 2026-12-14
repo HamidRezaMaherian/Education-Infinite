@@ -5,13 +5,13 @@ using RestSharp;
 
 namespace Edu_Infinite.Apps.Admin.Services
 {
-	public class CourseClientService
+	public partial class CourseClientService
 	{
 		private readonly RestClient _client;
 
 		public CourseClientService(IConfiguration configuration)
 		{
-			var options = new RestClientOptions("https://localhost:44341");
+			var options = new RestClientOptions(configuration["CourseApi:BaseUrl"] ?? "https://localhost:44341");
 			_client = new RestClient(options);
 			//_client.AddDefaultHeader("X-Version", "2.0");
 		}

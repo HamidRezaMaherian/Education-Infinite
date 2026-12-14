@@ -50,6 +50,9 @@
       <!--begin::Content container-->
       <div id="kt_app_content_container" class="app-container container-xxl">
          <!--begin::Card-->
+         <div class="mb-5">
+            <a asp-page="Drafts" class="btn btn-light-primary">پیش‌نویس‌های دوره</a>
+         </div>
          @(await Component.InvokeAsync<ListViewComponent>(new ListViewModel<object>(Model.ListViewModel.Rows.ToList<object>(), Model.ListViewModel.Columns)))
          <!--end::Card-->
       </div>
