@@ -16,6 +16,19 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course.Validators
          RuleFor(i => i.Level).NotNull();
          RuleFor(i => i.MainImage).NotNull();
       }
+      public void ValidateForPublication(CourseDefinition definition)
+      {
+         this.ValidateAndThrow(definition);
+
+         var validator = new InlineValidator<CourseDefinition>();
+         validator.RuleFor(i => i.Sections).Must(sections => sections.Any(section =>
+            !string.IsNullOrWhiteSpace(section.Name) && section.Name.Length <= 200 &&
+            (section.Contents.Any(content => !string.IsNullOrWhiteSpace(content.Title) && content.Content is not null)
+             || section.Quizzes.Count > 0 || section.Assignments.Count > 0)))
+            .WithMessage("Add at least one section with valid content before publishing.");
+         validator.ValidateAndThrow(definition);
+      }
+
       public void ValidateNewSection(CourseDefinition definition, CourseSection section)
       {
          ValidateSectionName(definition, section.Name);

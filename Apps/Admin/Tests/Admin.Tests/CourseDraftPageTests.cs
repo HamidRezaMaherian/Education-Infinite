@@ -97,6 +97,53 @@ public class CourseDraftPageTests
         public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
     }
 
+    [Test]
+    public async Task Rejected_publication_reloads_the_saved_draft_and_shows_validation()
+    {
+        var id = Guid.NewGuid();
+        var saved = Input();
+        using var transport = new DraftTransport(HttpStatusCode.BadRequest, "{}")
+        {
+            SavedDraftJson = JsonSerializer.Serialize(new CourseDraftDto(id, saved, Array.Empty<CourseDraftSection>()))
+        };
+        using var client = CreateClient(transport);
+        using var services = new ServiceCollection().AddSingleton<IAuthenticationService, DraftAuthentication>().BuildServiceProvider();
+        var page = new DraftModel(new CourseClientService(client))
+        {
+            PageContext = DraftContext(services),
+            Course = new CourseDraftInput { Name = "Unsaved" }
+        };
+
+        var result = await page.OnPostPublishAsync(id, default);
+
+        Assert.That(result, Is.TypeOf<PageResult>());
+        Assert.That(page.ModelState.IsValid, Is.False);
+        Assert.That(page.Course.Name, Is.EqualTo(saved.Name));
+        Assert.That(page.DraftId, Is.EqualTo(id));
+    }
+
+    [TestCase(HttpStatusCode.NoContent, typeof(RedirectToPageResult))]
+    [TestCase(HttpStatusCode.Forbidden, typeof(ForbidResult))]
+    [TestCase(HttpStatusCode.NotFound, typeof(NotFoundResult))]
+    public async Task Publish_posts_only_the_saved_draft_id(HttpStatusCode status, Type resultType)
+    {
+        using var transport = new DraftTransport(status, "");
+        using var client = CreateClient(transport);
+        using var services = new ServiceCollection().AddSingleton<IAuthenticationService, DraftAuthentication>().BuildServiceProvider();
+        var id = Guid.NewGuid();
+        var page = new DraftModel(new CourseClientService(client)) { PageContext = DraftContext(services), Course = Input() };
+
+        var result = await page.OnPostPublishAsync(id, default);
+
+        Assert.That(result, Is.TypeOf(resultType));
+        if (result is RedirectToPageResult redirect)
+            Assert.That(redirect.PageName, Is.EqualTo("Drafts"));
+        Assert.That(transport.Method, Is.EqualTo(HttpMethod.Post));
+        Assert.That(transport.Uri!.AbsolutePath, Is.EqualTo($"/api/admin/course-drafts/{id}/publish"));
+        Assert.That(transport.Token, Is.EqualTo("synthetic-token"));
+        Assert.That(transport.Body, Is.Null.Or.Empty);
+    }
+
     [TestCase("admin_web", "api.course.write", true, true)]
     [TestCase("admin_web", "openid api.course.write", true, true)]
     [TestCase("admin_web", "api.course.read", true, false)]
@@ -131,6 +178,7 @@ public class CourseDraftPageTests
         public Uri? Uri { get; private set; }
         public string? Token { get; private set; }
         public string? Body { get; private set; }
+        public string? SavedDraftJson { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -138,6 +186,15 @@ public class CourseDraftPageTests
             Uri = request.RequestUri;
             Token = request.Headers.Authorization?.Parameter;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (request.Method == HttpMethod.Get && SavedDraftJson is not null)
+            {
+                var data = Uri!.AbsolutePath.EndsWith("/Filter", StringComparison.OrdinalIgnoreCase) ? "[]" : SavedDraftJson;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(data, Encoding.UTF8, "application/json")
+                };
+            }
+
             return new HttpResponseMessage(status)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")

@@ -63,6 +63,18 @@
         </div>
         @if (Model.DraftId.HasValue)
         {
+            <div class="card mb-6">
+                <div class="card-body">
+                    <form method="post" asp-page-handler="Publish" asp-route-id="@Model.DraftId">
+                        <p>با انتشار، نسخهٔ ذخیره‌شده از فهرست پیش‌نویس‌ها خارج می‌شود. ابتدا تغییرات فرم‌ها را ذخیره کنید.</p>
+                        <div class="form-check mb-3">
+                            <input id="confirm-publish" type="checkbox" class="form-check-input" required />
+                            <label for="confirm-publish" class="form-check-label">انتشار نسخهٔ ذخیره‌شده را تأیید می‌کنم.</label>
+                        </div>
+                        <button class="btn btn-primary" type="submit">انتشار دوره</button>
+                    </form>
+                </div>
+            </div>
             <div class="card">
                 <div class="card-header"><h2 class="card-title">سرفصل‌ها</h2></div>
                 <div class="card-body">

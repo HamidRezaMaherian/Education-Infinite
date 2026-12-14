@@ -30,6 +30,9 @@ namespace Edu_Infinite.Apps.Admin.Services
          _client.ExecuteAsync(DraftRequest($"{DraftResource}/{id}/sections/{sectionId}/activities", token, Method.Put)
             .AddJsonBody(activity), cancellationToken);
 
+      public Task<RestResponse> PublishDraft(Guid id, string token, CancellationToken cancellationToken) =>
+         _client.ExecuteAsync(DraftRequest($"{DraftResource}/{id}/publish", token, Method.Post), cancellationToken);
+
       private static RestRequest DraftRequest(string resource, string token, Method method = Method.Get) =>
          new RestRequest(resource, method).AddHeader("Authorization", $"Bearer {token}");
    }

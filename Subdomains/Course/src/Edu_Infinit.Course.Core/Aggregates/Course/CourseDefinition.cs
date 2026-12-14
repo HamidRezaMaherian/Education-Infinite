@@ -91,6 +91,15 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 			};
 		}
 
+		public void Publish()
+		{
+			if (!IsDraft)
+				throw new InvalidOperationException("Only drafts can be published.");
+
+			_valiator.ValidateForPublication(this);
+			IsDraft = false;
+		}
+
 		public void EditDraft(CourseDraftDetails? details, CourseDraftSectionEdit? sectionEdit)
 		{
 			if (!IsDraft)
