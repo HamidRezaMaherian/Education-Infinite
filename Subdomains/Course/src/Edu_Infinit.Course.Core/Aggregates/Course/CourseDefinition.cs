@@ -45,8 +45,12 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 		public string InstructorUserName { get; init; }
 		public CourseCategory Category { get; }
 
-      private IList<CourseSection> _sections;
-      public ICollection<CourseSection> Sections => _sections.AsReadOnly();
+      private readonly List<CourseSection> _sections = new();
+      public ICollection<CourseSection> Sections => _sections
+         .OrderBy(section => section.Id == 0)
+         .ThenBy(section => section.Id)
+         .ToList()
+         .AsReadOnly();
 
       private IList<CourseComment> _comments;
       public ICollection<CourseComment> Comments => _comments.AsReadOnly();
@@ -71,6 +75,7 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
       public CourseDefinition AddSection(CourseSection section)
 		{
 			_valiator.ValidateNewSection(this, section);
+			section.DefinitionId = Id;
 			_sections.Add(section);
 			_events.Add(new NewCourseSectionAddedEvent(section, Id));
 			return this;

@@ -10,6 +10,8 @@ namespace Edu_Infinite.Course.Infrastructure.Database.Config
          base.Configure(builder);
          builder.Property(i => i.Name).IsRequired().HasMaxLength(200);
          builder.HasMany(i => i.Contents).WithOne().HasForeignKey(i => i.SectionId);
+         builder.HasMany(i => i.Quizzes).WithOne().HasForeignKey(i => i.SectionId).IsRequired();
+         builder.HasMany(i => i.Assignments).WithOne().HasForeignKey(i => i.SectionId).IsRequired();
          builder.HasOne<CourseDefinition>().WithMany(i => i.Sections).HasForeignKey(i => i.DefinitionId).IsRequired();
       }
    }

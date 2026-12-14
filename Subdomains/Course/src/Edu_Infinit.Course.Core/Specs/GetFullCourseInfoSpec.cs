@@ -13,7 +13,8 @@ namespace Edu_Infinite.Course.Core.Specs
 	{
 		public GetFullCourseInfoSpec(string id)
 		{
-			Query.Where(i => i.Id.ToString().Equals(id)).Include(i=>i.Comments).Include(i=>i.Category).Include(i => i.Sections).ThenInclude(i => i.Contents);
+			var hasCourseId = Guid.TryParse(id, out var courseId);
+			Query.Where(i => hasCourseId && i.Id == courseId).Include(i=>i.Comments).Include(i=>i.Category).Include(i => i.Sections).ThenInclude(i => i.Contents);
 		}
 	}
 }
