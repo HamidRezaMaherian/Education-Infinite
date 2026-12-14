@@ -20,6 +20,16 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 		public Blob Content { get; protected set; }
 		public int SectionId { get; internal set; }
 		public float Size { get; protected set; }
+
+		internal void ApplyDraftEdit(CourseContent edit)
+		{
+			if (edit.GetType() != GetType())
+				throw new ArgumentException("An edit cannot change the media type.", nameof(edit));
+
+			Title = edit.Title;
+			Content = edit.Content;
+			Size = edit.Size;
+		}
 	}
 	public class CourseDocumentContent : CourseContent
 	{
@@ -32,6 +42,14 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 		// EF reads the saved metadata without reopening the video.
 		private CourseVideoContent() : base(0, null!, null!)
 		{
+		}
+
+		public CourseVideoContent(int sectionId, string title, Blob content, float size) : base(sectionId, title, content)
+		{
+			if (!float.IsFinite(size) || size < 0)
+				throw new ArgumentOutOfRangeException(nameof(size));
+
+			Size = size;
 		}
 
 		public CourseVideoContent(int sectionId, string title, Blob content) : base(sectionId, title, content)

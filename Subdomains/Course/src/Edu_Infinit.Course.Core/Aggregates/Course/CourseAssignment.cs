@@ -13,6 +13,12 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
          Instructions = instructions;
       }
 
+      internal void ApplyDraftEdit(CourseAssignment edit)
+      {
+         Title = edit.Title;
+         Instructions = edit.Instructions;
+      }
+
       public int SectionId { get; internal set; }
       public string Title { get; private set; }
       public string Instructions { get; private set; }

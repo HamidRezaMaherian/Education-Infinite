@@ -52,7 +52,7 @@ namespace Edu_Infinite.Api.Controllers.Course
       public async Task<IActionResult> AddComment([FromBody] AddCourseCommentDto reqDto)
       {
          var courseDefinition = await _repo.GetByIdAsync(reqDto.DefinitionId);
-         if (courseDefinition is null)
+         if (courseDefinition is null || courseDefinition.IsDraft)
             return BadRequest("course not found");
          courseDefinition.AddComment(_mapper.Map<CourseComment>(reqDto));
          await eventPublisher.Publish(courseDefinition);
@@ -65,7 +65,7 @@ namespace Edu_Infinite.Api.Controllers.Course
       public async Task<IActionResult> CommitRate([FromBody] AddCourseRateDto reqDto)
       {
          var courseDefinition = await _repo.GetByIdAsync(reqDto.CourseId);
-         if (courseDefinition is null)
+         if (courseDefinition is null || courseDefinition.IsDraft)
             return BadRequest("course not found");
          //HttpContext.User.Identity.userName
          courseDefinition.AddRate(_mapper.Map<CourseRate>(reqDto));
@@ -129,7 +129,7 @@ namespace Edu_Infinite.Api.Controllers.Course
       public async Task<IActionResult> AddSection([FromBody] AddCourseSectionDto reqDto)
       {
          var courseDefinition = await _repo.GetByIdAsync(reqDto.CourseId);
-         if (courseDefinition is null)
+         if (courseDefinition is null || courseDefinition.IsDraft)
             return BadRequest("course not found");
          foreach (var sectionName in reqDto.SectionNames)
             courseDefinition.AddSection(new CourseSection(sectionName));

@@ -19,6 +19,12 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
          Questions = Array.AsReadOnly(questions.ToArray());
       }
 
+      internal void ApplyDraftEdit(CourseQuiz edit)
+      {
+         Title = edit.Title;
+         Questions = edit.Questions;
+      }
+
       public int SectionId { get; internal set; }
       public string Title { get; private set; } = null!;
       public IReadOnlyList<CourseQuizQuestion> Questions { get; private set; } = Array.Empty<CourseQuizQuestion>();

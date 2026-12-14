@@ -40,6 +40,54 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
          _assignments.Add(assignment);
       }
 
+      internal void ApplyDraftEdit(CourseDraftSectionEdit edit)
+      {
+         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Name);
+         if (edit.Name.Length > 200)
+            throw new ArgumentException("The section name cannot exceed 200 characters.", nameof(edit));
+
+         var media = FindExisting(Contents, edit.Media);
+         var quiz = FindExisting(Quizzes, edit.Quiz);
+         var assignment = FindExisting(Assignments, edit.Assignment);
+
+         if (edit.Media is not null)
+         {
+            ArgumentException.ThrowIfNullOrWhiteSpace(edit.Media.Title);
+            ArgumentNullException.ThrowIfNull(edit.Media.Content);
+            if (media is null)
+               AddContent(edit.Media);
+            else
+               media.ApplyDraftEdit(edit.Media);
+         }
+
+         if (edit.Quiz is not null)
+         {
+            if (quiz is null)
+               AddQuiz(edit.Quiz);
+            else
+               quiz.ApplyDraftEdit(edit.Quiz);
+         }
+
+         if (edit.Assignment is not null)
+         {
+            if (assignment is null)
+               AddAssignment(edit.Assignment);
+            else
+               assignment.ApplyDraftEdit(edit.Assignment);
+         }
+
+         Name = edit.Name;
+      }
+
+      private static T? FindExisting<T>(IEnumerable<T> items, T? edit) where T : BaseEntity<int>
+      {
+         if (edit is null || edit.Id == 0)
+            return null;
+
+         return items.SingleOrDefault(i => i.Id == edit.Id)
+            ?? throw new ArgumentException("The content does not belong to this section.", nameof(edit));
+      }
+
       public void AddContent(CourseContent content)
       {
          content.SectionId = Id;

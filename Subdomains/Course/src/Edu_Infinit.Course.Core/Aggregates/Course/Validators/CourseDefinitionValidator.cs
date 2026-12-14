@@ -18,8 +18,13 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course.Validators
       }
       public void ValidateNewSection(CourseDefinition definition, CourseSection section)
       {
+         ValidateSectionName(definition, section.Name);
+      }
+
+      public void ValidateSectionName(CourseDefinition definition, string sectionName, CourseSection? existing = null)
+      {
          var validator = new InlineValidator<CourseDefinition>();
-         validator.RuleFor(i => i.Sections).Must(i => !i.Any(s => s.Name == section.Name));
+         validator.RuleFor(i => i.Sections).Must(i => !i.Any(s => s != existing && s.Name == sectionName));
          validator.ValidateAndThrow(definition);
       }
    }

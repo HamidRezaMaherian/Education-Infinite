@@ -31,6 +31,7 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 
 		}
 
+		public bool IsDraft { get; private set; }
 		public string Name { get; private set; }
 		public string ShortDescription { get; private set; }
 		public string Description { get; private set; }
@@ -80,6 +81,55 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 			_events.Add(new NewCourseSectionAddedEvent(section, Id));
 			return this;
 		}
+		public static CourseDefinition CreateDraft(CourseDraftDetails details, string instructorUserName)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(instructorUserName);
+			return new CourseDefinition(Guid.NewGuid(), details.Name, details.ShortDescription, details.Description,
+				details.FullPrice, details.MainImage, details.IntroVideo, details.CategoryId, instructorUserName, details.Level)
+			{
+				IsDraft = true
+			};
+		}
+
+		public void EditDraft(CourseDraftDetails? details, CourseDraftSectionEdit? sectionEdit)
+		{
+			if (!IsDraft)
+				throw new InvalidOperationException("Only drafts can be edited through this operation.");
+
+			var updated = details is null ? null : new CourseDefinition(Id, details.Name, details.ShortDescription,
+				details.Description, details.FullPrice, details.MainImage, details.IntroVideo, details.CategoryId,
+				InstructorUserName, details.Level);
+
+			if (sectionEdit is not null)
+				EditDraftSection(sectionEdit);
+
+			if (updated is not null)
+			{
+				Name = updated.Name;
+				ShortDescription = updated.ShortDescription;
+				Description = updated.Description;
+				FullPrice = updated.FullPrice;
+				MainImage = updated.MainImage;
+				IntroVideo = updated.IntroVideo;
+				CategoryId = updated.CategoryId;
+				Level = updated.Level;
+			}
+		}
+
+		private void EditDraftSection(CourseDraftSectionEdit edit)
+		{
+			var section = edit.SectionId is int id
+				? _sections.SingleOrDefault(i => i.Id == id)
+					?? throw new ArgumentException("The section does not belong to this draft.", nameof(edit))
+				: new CourseSection(edit.Name);
+
+			_valiator.ValidateSectionName(this, edit.Name, edit.SectionId is null ? null : section);
+			section.ApplyDraftEdit(edit);
+
+			if (edit.SectionId is null)
+				AddSection(section);
+		}
+
 		public CourseDefinition SetLevel(SkillLevel level)
 		{
 			Level = level;
