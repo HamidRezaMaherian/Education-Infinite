@@ -64,6 +64,35 @@ namespace Edu_Infinite.Apps.Admin.Pages.Courses
          return result;
       }
 
+      public async Task<IActionResult> OnPostPublishAsync(Guid id, CancellationToken cancellationToken)
+      {
+         var token = await HttpContext.GetTokenAsync("access_token");
+         if (string.IsNullOrEmpty(token))
+            return Challenge();
+
+         var response = await _courses.PublishDraft(id, token, cancellationToken);
+         if (response.IsSuccessful)
+            return RedirectToPage("Drafts");
+         if (response.StatusCode == HttpStatusCode.Unauthorized)
+            return Challenge();
+         if (response.StatusCode == HttpStatusCode.Forbidden)
+            return Forbid();
+         if (response.StatusCode == HttpStatusCode.NotFound)
+            return NotFound();
+         if (response.StatusCode != HttpStatusCode.BadRequest)
+            return StatusCode(StatusCodes.Status502BadGateway);
+
+         ModelState.Clear(); // This form publishes the saved draft and posts no course details.
+         DraftId = id;
+         var failure = await LoadDraft(id, token, cancellationToken, loadCourse: true);
+         if (failure is not null)
+            return failure;
+
+         await LoadCategories();
+         ModelState.AddModelError("", "انتشار انجام نشد. مشخصات دوره را کامل کنید و دست‌کم یک سرفصل با محتوای معتبر ذخیره کنید.");
+         return Page();
+      }
+
       public async Task<IActionResult> OnPostSectionAsync(Guid id, int sectionId, string name, CancellationToken cancellationToken)
       {
          var token = await HttpContext.GetTokenAsync("access_token");

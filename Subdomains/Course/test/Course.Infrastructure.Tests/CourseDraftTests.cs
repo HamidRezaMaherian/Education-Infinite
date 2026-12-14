@@ -48,6 +48,8 @@ namespace Course.Infrastructure.Tests
             new Blob("https://example.invalid/cover.png"), new Blob("https://example.invalid/intro.mp4"),
             category.Id, SkillLevel.BEGINNER);
          var draftId = await Send(provider, new CreateCourseDraft(details, "synthetic-instructor"));
+         Assert.ThrowsAsync<FluentValidation.ValidationException>(async () =>
+            await Send(provider, new PublishCourseDraft(draftId)));
          Assert.That(await Send(provider, new EditCourseDraft(published.Id, details)), Is.False);
          Assert.That(await Send(provider, new EditCourseDraft(Guid.NewGuid(), details)), Is.False);
 
@@ -134,6 +136,21 @@ namespace Course.Infrastructure.Tests
                Assert.That(publicDetails, Is.Null);
                Assert.That(existingDetails!.Name, Is.EqualTo("Existing"));
             });
+         }
+
+         Assert.That(await Send(provider, new PublishCourseDraft(published.Id)), Is.False);
+         Assert.That(await Send(provider, new PublishCourseDraft(draftId)), Is.True);
+         Assert.That(await Send(provider, new PublishCourseDraft(draftId)), Is.False);
+         Assert.That(await Send(provider, new EditCourseDraft(draftId, details)), Is.False);
+
+         await using (var scope = provider.CreateAsyncScope())
+         {
+            var repository = new CourseRepository(scope.ServiceProvider.GetRequiredService<CourseAppDbContext>());
+            var catalog = await repository.ListAsync(new CourseListFilterSpec(1, 10));
+            var result = await repository.SingleOrDefaultAsync(new GetFullCourseInfoSpec(draftId.ToString()));
+            Assert.That(catalog.Select(i => i.Id), Is.EqualTo(new[] { draftId }));
+            Assert.That(result!.Name, Is.EqualTo("Draft updated"));
+            Assert.That(await repository.SingleOrDefaultAsync(new GetCourseDraftSpec(draftId)), Is.Null);
          }
       }
 

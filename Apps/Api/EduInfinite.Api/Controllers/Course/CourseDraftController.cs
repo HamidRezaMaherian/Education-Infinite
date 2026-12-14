@@ -71,6 +71,22 @@ namespace Edu_Infinite.Api.Controllers.Course
          return await _sender.Send(new EditCourseDraft(id, details), cancellationToken) ? NoContent() : NotFound();
       }
 
+      [HttpPost("{id:guid}/publish")]
+      public async Task<IActionResult> Publish(Guid id, CancellationToken cancellationToken)
+      {
+         try
+         {
+            return await _sender.Send(new PublishCourseDraft(id), cancellationToken) ? NoContent() : NotFound();
+         }
+         catch (ValidationException error)
+         {
+            foreach (var failure in error.Errors)
+               ModelState.AddModelError(failure.PropertyName, failure.ErrorMessage);
+
+            return ValidationProblem(ModelState);
+         }
+      }
+
       [HttpPut("{id:guid}/sections")]
       public async Task<IActionResult> SaveSection(Guid id, CourseDraftSectionName input, CancellationToken cancellationToken)
       {
