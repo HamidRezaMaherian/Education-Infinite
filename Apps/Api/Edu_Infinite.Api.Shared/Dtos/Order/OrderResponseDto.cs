@@ -2,6 +2,7 @@
 {
    public class OrderResponseDto
    {
+      public string Id { get; set; }
       public Guid BasketId { get; set; }
       public decimal TotalPrice { get; set; }
    }
