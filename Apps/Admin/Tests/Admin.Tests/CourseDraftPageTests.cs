@@ -144,6 +144,19 @@ public class CourseDraftPageTests
         Assert.That(transport.Body, Is.Null.Or.Empty);
     }
 
+    [Test]
+    public async Task Full_course_details_send_the_current_admin_token()
+    {
+        var id = Guid.NewGuid().ToString();
+        var transport = new DraftTransport(HttpStatusCode.OK, "{}");
+        using var client = CreateClient(transport);
+        await new CourseClientService(client).GetCourseFullInfo(id, "synthetic-token");
+
+        Assert.That(transport.Method, Is.EqualTo(HttpMethod.Get));
+        Assert.That(transport.Uri!.AbsolutePath, Is.EqualTo($"/api/admin/course/getbyid/{id}"));
+        Assert.That(transport.Token, Is.EqualTo("synthetic-token"));
+    }
+
     [TestCase("admin_web", "api.course.write", true, true)]
     [TestCase("admin_web", "openid api.course.write", true, true)]
     [TestCase("admin_web", "api.course.read", true, false)]
