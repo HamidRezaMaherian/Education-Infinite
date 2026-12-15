@@ -22,6 +22,21 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Edu_Infinite.Course.Infrastructure.Database.LearnerCourseGrant", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LearnerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("CourseId", "LearnerId"), false);
+
+                    b.ToTable("LearnerCourseGrants");
+                });
+
             modelBuilder.Entity("Edu_Infinit.Course.Core.Aggregates.Category.CourseCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -454,6 +469,14 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.Navigation("Contents");
 
                     b.Navigation("Quizzes");
+                });
+            modelBuilder.Entity("Edu_Infinite.Course.Infrastructure.Database.LearnerCourseGrant", b =>
+                {
+                    b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
