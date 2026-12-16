@@ -12,6 +12,7 @@ namespace Edu_Infinite.Order.Infrastructure.Database.Config
          builder.Property(i => i.TotalPrice).HasPrecision(6).IsRequired();
          builder.Property(i => i.PaymentTrackingNumber);
          builder.Property(i => i.CheckoutBuyerKey).HasMaxLength(64).IsUnicode(false);
+         builder.HasIndex(i => new { i.CheckoutBuyerKey, i.CheckoutRequestId }).IsUnique();
          builder.HasMany<OrderItem>(i => i.Items).WithOne().HasForeignKey(i => i.OrderId);
       }
    }

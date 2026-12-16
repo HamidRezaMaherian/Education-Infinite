@@ -14,11 +14,13 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
          _items = Enumerable.Empty<OrderItem>().ToList();
       }
 
-      public static OrderDefinition CreatePending(string userName, string checkoutBuyerKey,
+      public static OrderDefinition CreatePending(string userName, string checkoutBuyerKey, Guid checkoutRequestId,
          IReadOnlyDictionary<Guid, decimal> coursePrices)
       {
          ArgumentException.ThrowIfNullOrWhiteSpace(userName);
          ArgumentException.ThrowIfNullOrWhiteSpace(checkoutBuyerKey);
+         if (checkoutRequestId == Guid.Empty)
+            throw new ArgumentException("A checkout request ID is required.", nameof(checkoutRequestId));
          ArgumentNullException.ThrowIfNull(coursePrices);
          if (coursePrices.Count == 0 || coursePrices.ContainsKey(Guid.Empty))
             throw new ArgumentException("An order requires at least one valid course ID.", nameof(coursePrices));
@@ -34,7 +36,11 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
             totalPrice += price;
          }
 
-         var order = new OrderDefinition(null, userName, totalPrice) { CheckoutBuyerKey = checkoutBuyerKey };
+         var order = new OrderDefinition(null, userName, totalPrice)
+         {
+            CheckoutBuyerKey = checkoutBuyerKey,
+            CheckoutRequestId = checkoutRequestId
+         };
          foreach (var courseId in coursePrices.Keys)
             order._items.Add(new OrderItem { ItemId = courseId });
 
@@ -50,6 +56,7 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
 #nullable enable annotations
       public string? CheckoutBuyerKey { get; private set; }
 #nullable restore annotations
+      public Guid? CheckoutRequestId { get; private set; }
 
       private IList<OrderItem> _items;
       public ICollection<OrderItem> Items => _items.AsReadOnly();

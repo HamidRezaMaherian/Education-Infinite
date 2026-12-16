@@ -10,6 +10,7 @@ using Edu_Infinite.Apps.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using NUnit.Framework;
 using Yarp.ReverseProxy.Configuration;
 
@@ -35,7 +36,8 @@ public class CheckoutFlowTests
             Assert.That(transport.Path, Is.EqualTo("/api/checkout/orders"));
             Assert.That(transport.Method, Is.EqualTo(HttpMethod.Post));
             Assert.That(transport.Csrf, Is.EqualTo("1"));
-            Assert.That(json.RootElement.EnumerateObject().Select(i => i.Name), Is.EqualTo(new[] { "courseIds" }));
+            Assert.That(json.RootElement.EnumerateObject().Select(i => i.Name), Is.EquivalentTo(new[] { "requestId", "courseIds" }));
+            Assert.That(json.RootElement.GetProperty("requestId").GetGuid(), Is.Not.EqualTo(Guid.Empty));
             Assert.That(json.RootElement.GetProperty("courseIds")[0].GetGuid(), Is.EqualTo(courseId));
             Assert.That(navigation.Target, Is.EqualTo($"/checkout/orders/{orderId}"));
             Assert.That(page.CartItems.Single().Id, Is.EqualTo(courseId.ToString()));
@@ -146,12 +148,65 @@ public class CheckoutFlowTests
         return page;
     }
 
-    private static ServiceProvider MakeServices(CheckoutTransport transport, CheckoutNavigation navigation)
+    [Test]
+    public async Task The_browser_reuses_the_attempt_after_a_lost_response_and_releases_it_after_success()
+    {
+        var browser = new CheckoutSession();
+        var courseId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        using var transport = new CheckoutTransport(HttpStatusCode.OK, $$"""{"id":"{{orderId}}"}""") { LoseResponse = true };
+        var navigation = new CheckoutNavigation();
+        using var services = MakeServices(transport, navigation, browser);
+        var page = MakeCart(services, navigation, courseId);
+        await page.Submit();
+        var firstKey = ReadRequestId(transport);
+
+        using var nextPageServices = MakeServices(transport, navigation, browser);
+        var reloaded = MakeCart(nextPageServices, navigation, courseId);
+        transport.LoseResponse = false;
+        await reloaded.Submit();
+        Assert.That(ReadRequestId(transport), Is.EqualTo(firstKey));
+
+        await MakeCart(nextPageServices, navigation, courseId).Submit();
+        Assert.That(ReadRequestId(transport), Is.Not.EqualTo(firstKey));
+    }
+
+    [Test]
+    public async Task Changing_the_cart_starts_a_new_attempt_and_a_conflict_preserves_the_cart()
+    {
+        using var transport = new CheckoutTransport(HttpStatusCode.ServiceUnavailable, "");
+        var navigation = new CheckoutNavigation();
+        using var services = MakeServices(transport, navigation);
+        var first = MakeCart(services, navigation, Guid.NewGuid());
+        await first.Submit();
+        var firstKey = ReadRequestId(transport);
+
+        var changed = MakeCart(services, navigation, Guid.NewGuid());
+        transport.Status = HttpStatusCode.Conflict;
+        await changed.Submit();
+        var conflictingKey = ReadRequestId(transport);
+        Assert.That(conflictingKey, Is.Not.EqualTo(firstKey));
+        Assert.That(changed.CartItems, Has.Count.EqualTo(1));
+        Assert.That(changed.Error, Is.Not.Empty);
+        Assert.That(navigation.Target, Is.Null);
+
+        await changed.Submit();
+        Assert.That(ReadRequestId(transport), Is.Not.EqualTo(conflictingKey));
+    }
+
+    private static Guid ReadRequestId(CheckoutTransport transport)
+    {
+        using var body = JsonDocument.Parse(transport.Body!);
+        return body.RootElement.GetProperty("requestId").GetGuid();
+    }
+
+    private static ServiceProvider MakeServices(CheckoutTransport transport, CheckoutNavigation navigation, CheckoutSession? browser = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<NavigationManager>(navigation);
         services.AddSingleton<IWebAssemblyHostEnvironment, SyntheticBrowser>();
+        services.AddSingleton<IJSRuntime>(browser ?? new CheckoutSession());
         services.AddScoped<CheckoutClientService>();
         services.AddBffBlazorClient();
         services.AddRemoteApiHttpClient("backend").ConfigurePrimaryHttpMessageHandler(() => transport);
@@ -162,6 +217,32 @@ public class CheckoutFlowTests
     {
         public string? Error => CheckoutErrorMessage;
         public Task Submit() => SubmitCheckoutAsync();
+    }
+
+    private sealed class CheckoutSession : IJSRuntime
+    {
+        private string? _attempt;
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, default, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            switch (identifier)
+            {
+                case "sessionStorage.getItem":
+                    return ValueTask.FromResult((TValue)(object?)_attempt!);
+                case "sessionStorage.setItem":
+                    _attempt = (string?)args![1];
+                    break;
+                case "sessionStorage.removeItem":
+                    _attempt = null;
+                    break;
+                default:
+                    throw new InvalidOperationException(identifier);
+            }
+            return ValueTask.FromResult(default(TValue)!);
+        }
     }
 
     private sealed class SyntheticBrowser : IWebAssemblyHostEnvironment
@@ -193,6 +274,7 @@ public class CheckoutFlowTests
         public string? Csrf { get; private set; }
         public TaskCompletionSource? Hold { get; init; }
         public int RequestCount { get; private set; }
+        public bool LoseResponse { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -203,6 +285,9 @@ public class CheckoutFlowTests
             Method = request.Method;
             Csrf = request.Headers.TryGetValues("X-CSRF", out var csrfValues) ? csrfValues.Single() : null;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (LoseResponse)
+                throw new HttpRequestException("Synthetic response loss.");
+
             return new HttpResponseMessage(Status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
         }
     }

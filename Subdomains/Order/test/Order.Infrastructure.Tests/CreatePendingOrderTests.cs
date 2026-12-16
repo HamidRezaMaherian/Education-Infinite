@@ -118,7 +118,7 @@ public class CreatePendingOrderTests
     {
         var course = Course(12.34m);
         var owner = Buyer("owner", "same display name", mapped: true);
-        var id = await Send(owner, new CreatePendingOrder([course.Id]), course);
+        var id = (await Send(owner, new CreatePendingOrder(Guid.NewGuid(), [course.Id]), course)).OrderId;
         var result = await Send(Buyer("owner", "changed display name"), new GetPendingCheckoutOrder(id));
 
         Assert.That(result, Is.EqualTo(new PendingCheckoutOrder(id, 12.34m)));
@@ -134,7 +134,7 @@ public class CreatePendingOrderTests
     {
         var course = Course(1m);
         var owner = Buyer("synthetic-buyer", "synthetic-buyer");
-        var checkoutId = await Send(owner, new CreatePendingOrder([course.Id]), course);
+        var checkoutId = (await Send(owner, new CreatePendingOrder(Guid.NewGuid(), [course.Id]), course)).OrderId;
         Guid legacyId;
         await using (var db = new OrderAppDbContext(_options))
         {
@@ -169,7 +169,7 @@ public class CreatePendingOrderTests
         };
 
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
-            await Send(buyer, new CreatePendingOrder([course.Id]), course));
+            await Send(buyer, new CreatePendingOrder(Guid.NewGuid(), [course.Id]), course));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
             await Send(buyer, new GetPendingCheckoutOrder(Guid.NewGuid())));
         await AssertDatabaseEmpty();
@@ -184,8 +184,68 @@ public class CreatePendingOrderTests
             new Claim(ClaimTypes.Name, name)
         }, "synthetic-authentication"));
 
-    private Task<Guid> Create(string buyer, IReadOnlyList<Guid> ids, params CourseDefinition[] catalog) =>
-        Send(Buyer(buyer, buyer), new CreatePendingOrder(ids), catalog);
+    [Test]
+    public async Task A_retry_returns_the_saved_order_for_the_same_buyer_and_cart_without_repricing()
+    {
+        var owner = Buyer("owner", "Buyer");
+        var first = Course(15m);
+        var second = Course(5m);
+        var requestId = Guid.NewGuid();
+
+        var created = await Send(owner, new CreatePendingOrder(requestId, [first.Id, second.Id]), first, second);
+        var replay = await Send(owner, new CreatePendingOrder(requestId, [second.Id, first.Id]));
+
+        Assert.That(created.Replayed, Is.False);
+        Assert.That(replay.OrderId, Is.EqualTo(created.OrderId));
+        Assert.That(replay.Replayed, Is.True);
+        await using var db = new OrderAppDbContext(_options);
+        Assert.That(await db.Orders.Select(order => order.TotalPrice).SingleAsync(), Is.EqualTo(20m));
+        Assert.That(await db.OrderItems.CountAsync(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task The_same_request_for_a_different_cart_is_rejected_and_a_new_request_can_create_another_order()
+    {
+        var owner = Buyer("owner", "Buyer");
+        var first = Course(1m);
+        var other = Course(2m);
+        var requestId = Guid.NewGuid();
+        var created = await Send(owner, new CreatePendingOrder(requestId, [first.Id]), first);
+
+        Assert.ThrowsAsync<CheckoutCartConflictException>(async () =>
+            await Send(owner, new CreatePendingOrder(requestId, [other.Id]), other));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Send(owner, new CreatePendingOrder(Guid.Empty, [first.Id]), first));
+
+        var next = await Send(owner, new CreatePendingOrder(Guid.NewGuid(), [first.Id]), first);
+        var anotherBuyer = await Send(Buyer("other", "Buyer"), new CreatePendingOrder(requestId, [first.Id]), first);
+        Assert.That(new[] { created.OrderId, next.OrderId, anotherBuyer.OrderId }.Distinct().Count(), Is.EqualTo(3));
+        await using var db = new OrderAppDbContext(_options);
+        Assert.That(await db.OrderItems.CountAsync(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task Reconciliation_after_a_duplicate_insert_returns_the_persisted_order_without_extra_lines()
+    {
+        var course = Course(1m);
+        var requestId = Guid.NewGuid();
+        var created = await Send(Buyer("owner", "Buyer"), new CreatePendingOrder(requestId, [course.Id]), course);
+        await using var db = new OrderAppDbContext(_options);
+        var saved = await db.Orders.AsNoTracking().SingleAsync();
+        var duplicate = OrderDefinition.CreatePending(saved.UserName, saved.CheckoutBuyerKey, requestId,
+            new Dictionary<Guid, decimal> { [course.Id] = 2m });
+
+        var result = await new OrderRepository(db).AddOrGetCheckoutAsync(duplicate, default);
+
+        Assert.That(result.Order.Id, Is.EqualTo(created.OrderId));
+        Assert.That(result.Created, Is.False);
+        Assert.That(result.Order.TotalPrice, Is.EqualTo(1m));
+        Assert.That(await db.Orders.CountAsync(), Is.EqualTo(1));
+        Assert.That(await db.OrderItems.CountAsync(), Is.EqualTo(1));
+    }
+
+    private async Task<Guid> Create(string buyer, IReadOnlyList<Guid> ids, params CourseDefinition[] catalog) =>
+        (await Send(Buyer(buyer, buyer), new CreatePendingOrder(Guid.NewGuid(), ids), catalog)).OrderId;
 
     private async Task<TResult> Send<TResult>(ClaimsPrincipal buyer, IRequest<TResult> request, params CourseDefinition[] catalog)
     {

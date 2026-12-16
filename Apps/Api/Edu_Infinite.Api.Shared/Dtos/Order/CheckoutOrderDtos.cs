@@ -4,6 +4,8 @@ namespace Edu_Infinite.Api.Shared.Dtos.Order
 {
    public sealed class CreateCheckoutOrderRequest
    {
+      public Guid RequestId { get; init; }
+
       [Required]
       public Guid[] CourseIds { get; init; } = Array.Empty<Guid>();
    }

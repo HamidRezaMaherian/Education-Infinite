@@ -36,6 +36,7 @@ namespace Edu_Infinite.Apps.Web.Pages.Order
 					{
 						CheckoutError.InvalidCart => "ثبت سفارش ممکن نشد. دوره‌های سبد را بررسی کنید.",
 						CheckoutError.Forbidden => "این حساب اجازهٔ ثبت سفارش ندارد.",
+						CheckoutError.Conflict => "شناسهٔ تلاش قبلی برای سبد دیگری ثبت شده است. برای سبد فعلی دوباره ثبت سفارش را بزنید.",
 						_ => "ثبت سفارش ممکن نشد. دوباره تلاش کنید."
 					};
 			}

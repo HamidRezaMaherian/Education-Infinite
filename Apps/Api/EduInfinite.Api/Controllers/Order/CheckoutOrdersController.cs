@@ -19,12 +19,20 @@ namespace Edu_Infinite.Api.Controllers.Order
       {
          try
          {
-            var id = await sender.Send(new CreatePendingOrder(request.CourseIds), cancellationToken);
-            return CreatedAtAction(nameof(Get), new { id }, new CreatedCheckoutOrderDto(id));
+            var submission = await sender.Send(new CreatePendingOrder(request.RequestId, request.CourseIds), cancellationToken);
+            var response = new CreatedCheckoutOrderDto(submission.OrderId);
+            if (submission.Replayed)
+               return Ok(response);
+
+            return CreatedAtAction(nameof(Get), new { id = submission.OrderId }, response);
          }
          catch (UnauthorizedAccessException)
          {
             return Forbid();
+         }
+         catch (CheckoutCartConflictException)
+         {
+            return Conflict();
          }
          catch (ArgumentException)
          {
