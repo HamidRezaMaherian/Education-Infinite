@@ -154,6 +154,58 @@ namespace Course.Infrastructure.Tests
          }
       }
 
+      [Test]
+      public async Task Draft_media_reference_only_edits_persist_scheme_and_port_changes()
+      {
+         await using var connection = new SqliteConnection("Data Source=:memory:");
+         await connection.OpenAsync();
+         var services = new ServiceCollection();
+         services.AddDbContext<CourseAppDbContext>(options => options.UseSqlite(connection));
+         services.AddMediatR(i => i.RegisterServicesFromAssembly(typeof(CourseDraftCommandHandler).Assembly));
+         services.AddScoped<ICourseRepository, CourseRepository>();
+         await using var provider = services.BuildServiceProvider();
+
+         const string originalDocument = "http://example.invalid/media/notes.pdf";
+         const string revisedDocument = "https://example.invalid/media/notes.pdf";
+         const string originalVideo = "https://example.invalid:8443/media/lesson.mp4";
+         const string revisedVideo = "https://example.invalid:9443/media/lesson.mp4";
+         var category = new CourseCategory(Guid.NewGuid(), "Sample category", null);
+         var details = new CourseDraftDetails("Draft", "Summary", "Description", 0,
+            new Blob("https://example.invalid/cover.png"), new Blob("https://example.invalid/intro.mp4"),
+            category.Id, SkillLevel.BEGINNER);
+         var draft = CourseDefinition.CreateDraft(details, "synthetic-instructor");
+         var section = new CourseSection("Practice");
+         var document = new CourseDocumentContent(0, "Notes", new Blob(originalDocument));
+         var video = new CourseVideoContent(0, "Lesson", new Blob(originalVideo), 42f);
+         section.AddContent(document);
+         section.AddContent(video);
+         draft.AddSection(section);
+
+         await using (var scope = provider.CreateAsyncScope())
+         {
+            var db = scope.ServiceProvider.GetRequiredService<CourseAppDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            db.Categories.Add(category);
+            db.Courses.Add(draft);
+            await db.SaveChangesAsync();
+         }
+
+         Assert.That(await Send(provider, new EditCourseDraft(draft.Id, Section: new(section.Id, section.Name,
+            new CourseDocumentContent(0, document.Title, new Blob(revisedDocument)) { Id = document.Id }))), Is.True);
+         Assert.That(await Send(provider, new EditCourseDraft(draft.Id, Section: new(section.Id, section.Name,
+            new CourseVideoContent(0, video.Title, new Blob(revisedVideo), video.Size) { Id = video.Id }))), Is.True);
+
+         await using var reader = provider.CreateAsyncScope();
+         var repository = reader.ServiceProvider.GetRequiredService<ICourseRepository>();
+         var saved = (await repository.SingleOrDefaultAsync(new GetCourseDraftSpec(draft.Id)))!;
+         var contents = saved.Sections.Single().Contents;
+         Assert.Multiple(() =>
+         {
+            Assert.That(contents.Single(i => i.Id == document.Id).Content.ToString(), Is.EqualTo(revisedDocument));
+            Assert.That(contents.Single(i => i.Id == video.Id).Content.ToString(), Is.EqualTo(revisedVideo));
+         });
+      }
+
       private static async Task<T> Send<T>(ServiceProvider provider, IRequest<T> request)
       {
          await using var scope = provider.CreateAsyncScope();
