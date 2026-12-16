@@ -37,6 +37,7 @@ namespace Edu_Infinite.Api.Controllers.Course
          return Ok(apiRes);
       }
       [HttpGet("{id}")]
+      [HttpGet("~/api/course/outline/{id}")]
       [SwaggerOperation(Summary = "get a public course outline")]
       [ProducesResponseType(200)]
       [ProducesResponseType(404)]

@@ -3,7 +3,17 @@
 
 
 
-<section data-anim="fade" class="breadcrumbs ">
+@if (IsLoading)
+{
+	<p class="container py-40" role="status">در حال بارگیری دوره…</p>
+}
+else if (Outline is null)
+{
+	<p class="container py-40" role="status">این دوره در دسترس نیست.</p>
+}
+else
+{
+<section class="breadcrumbs">
 	<div class="container">
 		<div class="row">
 			<div class="col-auto">
@@ -48,7 +58,7 @@
 						</div>
 					</div>
 
-					<div data-anim="slide-up delay-1">
+					<div>
 						<h1 class="text-30 lh-14 text-white pl-60 lg:pl-0 ff-estedad">@CourseDetails.Definition.Name</h1>
 					</div>
 
@@ -91,7 +101,7 @@
 								<div class="icon-video-file"></div>
 								<div class="mr-10">دوره</div>
 							</div>
-							<div class="text-white">@CourseDetails.Sections.Sum(i => i.Contents.Count)</div>
+							<div class="text-white">@Outline.Sections.Sum(section => section.Contents.Count)</div>
 						</div>
 
 						<div class="d-flex justify-between py-8 border-bottom-light-2">
@@ -150,9 +160,12 @@
 				</div>
 
 				<div class="col-xl-5 col-lg-6">
-					<div class="relative">
-						<Video Class="d-flex justify-center items-center size-60 rounded-full bg-white js-gallery" Source="GetVideoUrl(CourseDetails.Definition.IntroVideo)" Controls="true" Poster="@CourseDetails.Definition.MainImage" />
-					</div>
+					@if (!string.IsNullOrWhiteSpace(CourseDetails.Definition.IntroVideo))
+					{
+						<div class="relative">
+							<Video Class="d-flex justify-center items-center size-60 rounded-full bg-white js-gallery" Source="GetVideoUrl(CourseDetails.Definition.IntroVideo)" Controls="true" Poster="@CourseDetails.Definition.MainImage" />
+						</div>
+					}
 
 					<div class="mt-30">
 						<div class="d-flex justify-between items-center">
@@ -180,33 +193,33 @@
 
 <section class="layout-pt-lg layout-pb-md">
 	<div class="container">
-		<div class="tabs -side js-tabs">
+		<div class="tabs -side">
 			<div class="row y-gap-40">
 				<div class="col-lg-4">
-					<div class="tabs__controls y-gap-5 js-tabs-controls">
+					<div class="tabs__controls y-gap-5">
 
 						<div>
-							<button class="tabs__button text-17 fw-500 js-tabs-button is-active" data-tab-target=".-tab-item-1" type="button">توضیحات</button>
+							<button class="tabs__button text-17 fw-500 @(ActiveTab == 1 ? "is-active" : "")" @onclick="() => ActiveTab = 1" aria-pressed="@(ActiveTab == 1 ? "true" : "false")" type="button">توضیحات</button>
 						</div>
 
 						<div>
-							<button class="tabs__button text-17 fw-500 js-tabs-button " data-tab-target=".-tab-item-2" type="button">جلسات دوره</button>
+							<button class="tabs__button text-17 fw-500 @(ActiveTab == 2 ? "is-active" : "")" @onclick="() => ActiveTab = 2" aria-pressed="@(ActiveTab == 2 ? "true" : "false")" type="button">جلسات دوره</button>
 						</div>
 
 						<div>
-							<button class="tabs__button text-17 fw-500 js-tabs-button " data-tab-target=".-tab-item-3" type="button">مدرس</button>
+							<button class="tabs__button text-17 fw-500 @(ActiveTab == 3 ? "is-active" : "")" @onclick="() => ActiveTab = 3" aria-pressed="@(ActiveTab == 3 ? "true" : "false")" type="button">مدرس</button>
 						</div>
 
 						<div>
-							<button class="tabs__button text-17 fw-500 js-tabs-button " data-tab-target=".-tab-item-4" type="button">دیدگاه</button>
+							<button class="tabs__button text-17 fw-500 @(ActiveTab == 4 ? "is-active" : "")" @onclick="() => ActiveTab = 4" aria-pressed="@(ActiveTab == 4 ? "true" : "false")" type="button">دیدگاه</button>
 						</div>
 
 					</div>
 				</div>
 
 				<div class="col-lg-8">
-					<div class="tabs__content js-tabs-content">
-						<div class="tabs__pane -tab-item-1 is-active">
+					<div class="tabs__content">
+						<div class="tabs__pane -tab-item-1 @(ActiveTab == 1 ? "is-active" : "")">
 							<h4 class="text-18 fw-500 ff-estedad">توضیحات</h4>
 
 							<div class="show-more mt-30 js-show-more">
@@ -330,582 +343,39 @@
 							</div>
 						</div>
 
-						<div class="tabs__pane -tab-item-2">
+						<div class="tabs__pane -tab-item-2 @(ActiveTab == 2 ? "is-active" : "")">
 							<h2 class="text-20 fw-500 ff-estedad">جلسات دوره</h2>
-
-							<div class="d-flex justify-between items-center mt-30">
-								<div class="">27 دوره • 95 مقاله</div>
-								<a href="#" class="underline text-purple-1">مشاهده همه دوره ها</a>
-							</div>
-
-							<div class="mt-10">
-								<div class="accordion -block-2 text-left js-accordion">
-
-									<div class="accordion__item">
-										<div class="accordion__button py-20 px-30 bg-light-4">
-											<div class="d-flex items-center">
-												<div class="accordion__icon">
-													<div class="icon" data-feather="chevron-down"></div>
-													<div class="icon" data-feather="chevron-up"></div>
-												</div>
-												<span class="text-15 fw-500 text-dark-1">معرفی دوره</span>
-											</div>
-
-											<div>5 ویدیو • 87 دقیقه</div>
-										</div>
-
-										<div class="accordion__content">
-											<div class="accordion__content__inner px-30 py-30 text-right">
-												<div class="y-gap-20">
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>معرفی دوره</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>دیجیتال مارکتینگ</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت اول)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت دوم)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ادیت تصویر مخصوص آتلیه</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ایجاد صفحات فیس بوک</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-												</div>
-											</div>
-										</div>
-									</div>
-
-									<div class="accordion__item">
-										<div class="accordion__button py-20 px-30 bg-light-4">
-											<div class="d-flex items-center">
-												<div class="accordion__icon">
-													<div class="icon" data-feather="chevron-down"></div>
-													<div class="icon" data-feather="chevron-up"></div>
-												</div>
-												<span class="text-15 fw-500 text-dark-1">خلاصه آموزش</span>
-											</div>
-
-											<div>5 ویدیو • 87 دقیقه</div>
-										</div>
-
-										<div class="accordion__content">
-											<div class="accordion__content__inner px-30 py-30 text-right">
-												<div class="y-gap-20">
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>معرفی دوره</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>دیجیتال مارکتینگ</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت اول)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت دوم)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ادیت تصویر مخصوص آتلیه</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ایجاد صفحات فیس بوک</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-												</div>
-											</div>
-										</div>
-									</div>
-
-									<div class="accordion__item">
-										<div class="accordion__button py-20 px-30 bg-light-4">
-											<div class="d-flex items-center">
-												<div class="accordion__icon">
-													<div class="icon" data-feather="chevron-down"></div>
-													<div class="icon" data-feather="chevron-up"></div>
-												</div>
-												<span class="text-15 fw-500 text-dark-1">ذخیره و بازیابی Google</span>
-											</div>
-
-											<div>5 ویدیو • 87 دقیقه</div>
-										</div>
-
-										<div class="accordion__content">
-											<div class="accordion__content__inner px-30 py-30 text-right">
-												<div class="y-gap-20">
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>معرفی دوره</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>دیجیتال مارکتینگ</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت اول)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت دوم)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ادیت تصویر مخصوص آتلیه</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ایجاد صفحات فیس بوک</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-												</div>
-											</div>
-										</div>
-									</div>
-
-									<div class="accordion__item">
-										<div class="accordion__button py-20 px-30 bg-light-4">
-											<div class="d-flex items-center">
-												<div class="accordion__icon">
-													<div class="icon" data-feather="chevron-down"></div>
-													<div class="icon" data-feather="chevron-up"></div>
-												</div>
-												<span class="text-15 fw-500 text-dark-1">نمونه سازی یک برنامه</span>
-											</div>
-
-											<div>5 ویدیو • 87 دقیقه</div>
-										</div>
-
-										<div class="accordion__content">
-											<div class="accordion__content__inner px-30 py-30 text-right">
-												<div class="y-gap-20">
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>معرفی دوره</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>دیجیتال مارکتینگ</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت اول)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت دوم)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ادیت تصویر مخصوص آتلیه</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ایجاد صفحات فیس بوک</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-												</div>
-											</div>
-										</div>
-									</div>
-
-									<div class="accordion__item">
-										<div class="accordion__button py-20 px-30 bg-light-4">
-											<div class="d-flex items-center">
-												<div class="accordion__icon">
-													<div class="icon" data-feather="chevron-down"></div>
-													<div class="icon" data-feather="chevron-up"></div>
-												</div>
-												<span class="text-15 fw-500 text-dark-1">معرفی دوره فتوشاپ</span>
-											</div>
-
-											<div>5 ویدیو • 87 دقیقه</div>
-										</div>
-
-										<div class="accordion__content">
-											<div class="accordion__content__inner px-30 py-30 text-right">
-												<div class="y-gap-20">
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>معرفی دوره</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>دیجیتال مارکتینگ</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت اول)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>توضیح تخصصی ابزار ها(قسمت دوم)</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ادیت تصویر مخصوص آتلیه</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-													<div class="d-flex justify-between">
-														<div class="d-flex items-center">
-															<div class="d-flex justify-center items-center size-30 rounded-full bg-purple-3 ml-10">
-																<div class="icon-play text-9"></div>
-															</div>
-															<div>ایجاد صفحات فیس بوک</div>
-														</div>
-
-														<div class="d-flex x-gap-20 items-center">
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">نمایش</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">5</a>
-															<a href="#" class="text-14 lh-1 text-purple-1 underline">03:56</a>
-														</div>
-													</div>
-
-												</div>
-											</div>
-										</div>
-									</div>
-
-								</div>
-							</div>
+							@if (Outline.Sections.Count == 0)
+							{
+								<p class="mt-20">هنوز سرفصلی برای این دوره منتشر نشده است.</p>
+							}
+							else
+							{
+								<ol class="mt-20 y-gap-20">
+									@foreach (var outlineSection in Outline.Sections)
+									{
+										<li class="bg-light-4 py-20 px-30">
+											<h3 class="text-17 fw-500">@outlineSection.Name</h3>
+											@if (outlineSection.Contents.Count == 0)
+											{
+												<p class="mt-10">هنوز جلسه‌ای در این سرفصل منتشر نشده است.</p>
+											}
+											else
+											{
+												<ol class="ul-list mt-10">
+													@foreach (var lesson in outlineSection.Contents)
+													{
+														<li>@lesson.Title</li>
+													}
+												</ol>
+											}
+										</li>
+									}
+								</ol>
+							}
 						</div>
 
-						<div class="tabs__pane -tab-item-3">
+						<div class="tabs__pane -tab-item-3 @(ActiveTab == 3 ? "is-active" : "")">
 							<h2 class="text-20 fw-500 ff-estedad">مدرس</h2>
 
 							<div class="mt-30">
@@ -956,7 +426,7 @@
 							</div>
 						</div>
 
-						<div class="tabs__pane -tab-item-4">
+						<div class="tabs__pane -tab-item-4 @(ActiveTab == 4 ? "is-active" : "")">
 							<div class="blogPost -comments">
 								<div class="blogPost__content">
 									<h2 class="text-20 fw-500 ff-estedad">دیدگاه هنرجویان</h2>
@@ -1773,13 +1243,4 @@
 		</div>
 	</div>
 </section>
-
-
-@code {
-	private string videoUrl;
-
-	protected override void OnInitialized()
-	{
-		videoUrl = "https://your-api-url/api/videos/stream/sample.mp4";
-	}
 }
