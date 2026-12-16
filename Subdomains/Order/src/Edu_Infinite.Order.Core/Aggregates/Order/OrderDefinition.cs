@@ -14,6 +14,31 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
          _items = Enumerable.Empty<OrderItem>().ToList();
       }
 
+      public static OrderDefinition CreatePending(string userName, IReadOnlyDictionary<Guid, decimal> coursePrices)
+      {
+         ArgumentException.ThrowIfNullOrWhiteSpace(userName);
+         ArgumentNullException.ThrowIfNull(coursePrices);
+         if (coursePrices.Count == 0 || coursePrices.ContainsKey(Guid.Empty))
+            throw new ArgumentException("An order requires at least one valid course ID.", nameof(coursePrices));
+
+         // The current Orders.TotalPrice column is decimal(6,2).
+         const decimal maxTotalPrice = 9_999.99m;
+         var totalPrice = 0m;
+         foreach (var price in coursePrices.Values)
+         {
+            if (price < 0 || price != decimal.Round(price, 2) || price > maxTotalPrice - totalPrice)
+               throw new ArgumentException("The cart total cannot be stored without changing the price.", nameof(coursePrices));
+
+            totalPrice += price;
+         }
+
+         var order = new OrderDefinition(null, userName, totalPrice);
+         foreach (var courseId in coursePrices.Keys)
+            order._items.Add(new OrderItem { ItemId = courseId });
+
+         return order;
+      }
+
       public decimal TotalPrice { get; private set; }
 
       public int? PaymentTrackingNumber { get; private set; }
