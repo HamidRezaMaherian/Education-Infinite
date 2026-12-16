@@ -36,6 +36,7 @@ namespace Edu_Infinite.Apps.Web
          services.AddSingleton<CourseClientService>();
          services.AddSingleton<IdentityClientService>();
          services.AddScoped<ShoppingCartService>();
+         services.AddScoped<CheckoutClientService>();
          services.AddBlazoredLocalStorage();
          services
           .AddBlazorise(options =>
