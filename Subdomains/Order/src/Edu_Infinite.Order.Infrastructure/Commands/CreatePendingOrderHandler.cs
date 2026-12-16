@@ -4,17 +4,19 @@ using Edu_Infinite.Order.Core.Aggregates.Order;
 using Edu_Infinite.Order.Core.Interfaces;
 using Edu_Infinite.SharedKernel;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 
 namespace Edu_Infinite.Order.Infrastructure.Commands
 {
-   internal record CreatePendingOrder(string BuyerUserName, IReadOnlyList<Guid> CourseIds) : IRequest<Guid>;
+   internal record CreatePendingOrder(IReadOnlyList<Guid> CourseIds) : IRequest<Guid>;
 
    internal class CreatePendingOrderHandler(
-      IQueryRepository<CourseDefinition> courses, IOrderRepository orders) : IRequestHandler<CreatePendingOrder, Guid>
+      IHttpContextAccessor context, IQueryRepository<CourseDefinition> courses, IOrderRepository orders)
+      : IRequestHandler<CreatePendingOrder, Guid>
    {
       public async Task<Guid> Handle(CreatePendingOrder request, CancellationToken cancellationToken)
       {
-         ArgumentException.ThrowIfNullOrWhiteSpace(request.BuyerUserName);
+         var buyer = CheckoutBuyer.GetRequired(context);
          ArgumentNullException.ThrowIfNull(request.CourseIds);
          var courseIds = request.CourseIds.ToArray();
          if (courseIds.Length == 0 || courseIds.Contains(Guid.Empty) || courseIds.Distinct().Count() != courseIds.Length)
@@ -25,7 +27,7 @@ namespace Edu_Infinite.Order.Infrastructure.Commands
             throw new ArgumentException("One or more courses in the cart are unavailable.", nameof(request));
 
          var prices = available.ToDictionary(course => course.Id, course => course.FullPrice);
-         var order = OrderDefinition.CreatePending(request.BuyerUserName, prices);
+         var order = OrderDefinition.CreatePending(buyer.UserName, buyer.Key, prices);
          var saved = await orders.AddAsync(order, cancellationToken);
          return saved.Id;
       }

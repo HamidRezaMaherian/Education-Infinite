@@ -14,9 +14,11 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
          _items = Enumerable.Empty<OrderItem>().ToList();
       }
 
-      public static OrderDefinition CreatePending(string userName, IReadOnlyDictionary<Guid, decimal> coursePrices)
+      public static OrderDefinition CreatePending(string userName, string checkoutBuyerKey,
+         IReadOnlyDictionary<Guid, decimal> coursePrices)
       {
          ArgumentException.ThrowIfNullOrWhiteSpace(userName);
+         ArgumentException.ThrowIfNullOrWhiteSpace(checkoutBuyerKey);
          ArgumentNullException.ThrowIfNull(coursePrices);
          if (coursePrices.Count == 0 || coursePrices.ContainsKey(Guid.Empty))
             throw new ArgumentException("An order requires at least one valid course ID.", nameof(coursePrices));
@@ -32,7 +34,7 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
             totalPrice += price;
          }
 
-         var order = new OrderDefinition(null, userName, totalPrice);
+         var order = new OrderDefinition(null, userName, totalPrice) { CheckoutBuyerKey = checkoutBuyerKey };
          foreach (var courseId in coursePrices.Keys)
             order._items.Add(new OrderItem { ItemId = courseId });
 
@@ -44,6 +46,10 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
       public int? PaymentTrackingNumber { get; private set; }
 
       public string UserName { get; private set; }
+
+#nullable enable annotations
+      public string? CheckoutBuyerKey { get; private set; }
+#nullable restore annotations
 
       private IList<OrderItem> _items;
       public ICollection<OrderItem> Items => _items.AsReadOnly();
