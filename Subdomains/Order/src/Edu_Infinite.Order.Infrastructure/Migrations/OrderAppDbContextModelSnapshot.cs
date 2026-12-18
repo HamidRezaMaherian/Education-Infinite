@@ -28,6 +28,14 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CheckoutBuyerKey")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<Guid?>("CheckoutRequestId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedDateTime")
                         .HasColumnType("datetime2");
 
@@ -48,6 +56,10 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CheckoutBuyerKey", "CheckoutRequestId")
+                        .IsUnique()
+                        .HasFilter("[CheckoutBuyerKey] IS NOT NULL AND [CheckoutRequestId] IS NOT NULL");
 
                     b.ToTable("Orders");
                 });
