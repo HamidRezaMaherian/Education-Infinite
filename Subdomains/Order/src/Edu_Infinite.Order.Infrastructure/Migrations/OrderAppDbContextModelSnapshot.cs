@@ -49,8 +49,8 @@ namespace Edu_Infinite.Order.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("TotalPrice")
-                        .HasPrecision(6)
-                        .HasColumnType("decimal(6,2)");
+                        .HasPrecision(20, 2)
+                        .HasColumnType("decimal(20,2)");
 
                     b.Property<string>("UserName")
                         .HasColumnType("nvarchar(max)");

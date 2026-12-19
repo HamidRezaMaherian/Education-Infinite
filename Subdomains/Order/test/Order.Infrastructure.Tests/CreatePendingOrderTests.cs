@@ -69,9 +69,15 @@ public class CreatePendingOrderTests
     [TestCase("empty")]
     [TestCase("empty-id")]
     [TestCase("total-out-of-range")]
+    [TestCase("fractional-price")]
     public async Task Rejects_an_invalid_cart_without_saving_any_rows(string reason)
     {
-        var price = reason == "total-out-of-range" ? 5000m : 10m;
+        var price = reason switch
+        {
+            "total-out-of-range" => 500_000_000_000_000_000m, // Synthetic values above the catalog storage range.
+            "fractional-price" => 1.001m,
+            _ => 10m
+        };
         var first = Course(price);
         var second = reason == "draft" ? Draft() : Course(price);
         second.IsActive = reason != "inactive";
@@ -184,12 +190,15 @@ public class CreatePendingOrderTests
             new Claim(ClaimTypes.Name, name)
         }, "synthetic-authentication"));
 
-    [Test]
-    public async Task A_retry_returns_the_saved_order_for_the_same_buyer_and_cart_without_repricing()
+    [TestCase(15, 5, 20)]
+    [TestCase(5000, 5000, 10000)]
+    [TestCase(99999999.99, 99999999.99, 199999999.98)]
+    public async Task A_retry_returns_the_saved_order_for_the_same_buyer_and_cart_without_repricing(
+        decimal firstPrice, decimal secondPrice, decimal expectedTotal)
     {
         var owner = Buyer("owner", "Buyer");
-        var first = Course(15m);
-        var second = Course(5m);
+        var first = Course(firstPrice);
+        var second = Course(secondPrice);
         var requestId = Guid.NewGuid();
 
         var created = await Send(owner, new CreatePendingOrder(requestId, [first.Id, second.Id]), first, second);
@@ -199,7 +208,8 @@ public class CreatePendingOrderTests
         Assert.That(replay.OrderId, Is.EqualTo(created.OrderId));
         Assert.That(replay.Replayed, Is.True);
         await using var db = new OrderAppDbContext(_options);
-        Assert.That(await db.Orders.Select(order => order.TotalPrice).SingleAsync(), Is.EqualTo(20m));
+        Assert.That(await db.Orders.Select(order => order.TotalPrice).SingleAsync(), Is.EqualTo(expectedTotal));
+        Assert.That(await Send(owner, new GetPendingCheckoutOrder(created.OrderId)), Is.EqualTo(new PendingCheckoutOrder(created.OrderId, expectedTotal)));
         Assert.That(await db.OrderItems.CountAsync(), Is.EqualTo(2));
     }
 

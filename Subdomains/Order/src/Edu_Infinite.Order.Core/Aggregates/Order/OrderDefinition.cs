@@ -25,8 +25,8 @@ namespace Edu_Infinite.Order.Core.Aggregates.Order
          if (coursePrices.Count == 0 || coursePrices.ContainsKey(Guid.Empty))
             throw new ArgumentException("An order requires at least one valid course ID.", nameof(coursePrices));
 
-         // The current Orders.TotalPrice column is decimal(6,2).
-         const decimal maxTotalPrice = 9_999.99m;
+         // decimal(20,2) covers the sum of int.MaxValue courses priced at the catalog maximum (decimal(10,2)).
+         const decimal maxTotalPrice = 999_999_999_999_999_999.99m;
          var totalPrice = 0m;
          foreach (var price in coursePrices.Values)
          {
