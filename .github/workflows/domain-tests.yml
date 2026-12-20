@@ -20,3 +20,31 @@ jobs:
           name: domain-test-results
           path: TestResults/domain
           if-no-files-found: warn
+  checkout-tests:
+    name: Checkout (${{ matrix.suite }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: order
+            project: Subdomains/Order/test/Order.Infrastructure.Tests/Order.Infrastructure.Tests.csproj
+          - suite: web-bff
+            project: Apps/WebApp/Tests/Web.Checkout.Tests/Web.Checkout.Tests.csproj
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        if: hashFiles(matrix.project) != ''
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Run isolated checkout tests
+        if: hashFiles(matrix.project) != ''
+        run: dotnet test "${{ matrix.project }}" --logger "trx;LogFileName=${{ matrix.suite }}.trx" --results-directory "TestResults/${{ matrix.suite }}"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles(matrix.project) != ''
+        with:
+          name: checkout-test-results-${{ matrix.suite }}
+          path: TestResults/${{ matrix.suite }}
+          if-no-files-found: warn

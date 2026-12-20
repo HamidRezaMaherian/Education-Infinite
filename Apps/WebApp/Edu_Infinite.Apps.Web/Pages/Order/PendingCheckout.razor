@@ -1,0 +1,75 @@
+@page "/checkout/orders/{OrderId:guid}"
+@using Edu_Infinite.Api.Shared.Dtos.Order
+@using Edu_Infinite.Apps.Web.Services
+@inject CheckoutClientService Checkout
+
+<PageTitle>سفارش در انتظار پرداخت</PageTitle>
+
+<section class="layout-pt-md layout-pb-lg">
+    <div class="container">
+        <h1 class="text-24 fw-500">سفارش در انتظار پرداخت</h1>
+        @if (_loading)
+        {
+            <p role="status">در حال دریافت سفارش…</p>
+        }
+        else if (_result.Value is { } order)
+        {
+            <dl class="mt-20">
+                <dt>شناسهٔ سفارش</dt>
+                <dd><bdi>@order.Id</bdi></dd>
+                <dt>مبلغ ثبت‌شده</dt>
+                <dd>@order.TotalPrice تومان</dd>
+                <dt>وضعیت</dt>
+                <dd>در انتظار پرداخت</dd>
+            </dl>
+        }
+        else if (_result.Error == CheckoutError.SignInRequired)
+        {
+            <p role="status">برای دیدن سفارش وارد حساب خود شوید.</p>
+            <a href="@LoginUrl" class="button -md -purple-1 text-white">ورود</a>
+        }
+        else
+        {
+            <p role="alert">@(_result.Error is CheckoutError.NotFound or CheckoutError.Forbidden
+                ? "این سفارش در دسترس نیست."
+                : "دریافت سفارش ممکن نشد. دوباره تلاش کنید.")</p>
+        }
+        <a href="/shoppingcart" class="button -md -purple-3 text-purple-1 mt-20">بازگشت به سبد خرید</a>
+    </div>
+</section>
+
+@code {
+    [Parameter] public Guid OrderId { get; set; }
+
+    private CheckoutResult<PendingCheckoutOrderDto> _result = new(null, CheckoutError.None);
+    private int _requestVersion;
+    private Guid? _requestedId;
+    private bool _loading = true;
+    private string LoginUrl => "/bff/login?returnUrl=" + Uri.EscapeDataString($"/checkout/orders/{OrderId}");
+
+    protected override void OnParametersSet()
+    {
+        if (_requestedId == OrderId)
+            return;
+
+        _result = new(null, CheckoutError.None);
+        _loading = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var id = OrderId;
+        if (_requestedId == id)
+            return;
+
+        _requestedId = id;
+        var version = ++_requestVersion;
+        var result = await Checkout.GetOrder(id);
+        if (OrderId != id || version != _requestVersion)
+            return;
+
+        _result = result.Value is { } order && order.Id != id ? new(null, CheckoutError.Unavailable) : result;
+        _loading = false;
+        StateHasChanged();
+    }
+}

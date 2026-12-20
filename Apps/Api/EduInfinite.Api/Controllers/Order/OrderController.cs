@@ -9,7 +9,7 @@ using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.Order.Core.Aggregates.Order;
 using Edu_Infinite.SharedKernel;
 using Edu_Infinite.SharedKernel.Interfaces;
-using Edu_Infinite.SharedKernel.Specifications;
+using Edu_Infinite.Order.Core.Specs;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -34,7 +34,7 @@ namespace Edu_Infinite.Api.Controllers.Order
       [ProducesResponseType(400)]
       public async Task<IActionResult> Filter([FromQuery] OrderFilterReqDto reqDto)
       {
-         var queryRes = await _repo.ListAsync(new BasePaginationSpec<OrderDefinition>(reqDto.PageNumber, reqDto.PageSize));
+         var queryRes = await _repo.ListAsync(new LegacyOrderListSpec(reqDto.PageNumber, reqDto.PageSize));
          var apiRes = _mapper.Map<List<OrderResponseDto>>(queryRes);
          return Ok(apiRes);
       }
@@ -59,7 +59,7 @@ namespace Edu_Infinite.Api.Controllers.Order
       public async Task<IActionResult> AddOrderItem([FromBody] AddOrderItemDto reqDto)
       {
          var orderDefinition = await _repo.GetByIdAsync(reqDto.OrderId);
-         if (orderDefinition is null)
+         if (orderDefinition is null || orderDefinition.CheckoutBuyerKey is not null)
             return BadRequest("order not found");
          orderDefinition.AddItem(_mapper.Map<OrderItem>(reqDto));
          await eventPublisher.Publish(orderDefinition);
