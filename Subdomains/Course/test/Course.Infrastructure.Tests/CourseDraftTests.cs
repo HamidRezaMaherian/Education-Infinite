@@ -154,6 +154,45 @@ namespace Course.Infrastructure.Tests
          }
       }
 
+      [Test]
+      public async Task Publishing_an_inactive_draft_keeps_it_out_of_the_catalog_until_activated()
+      {
+         await using var connection = new SqliteConnection("Data Source=:memory:");
+         await connection.OpenAsync();
+         var options = new DbContextOptionsBuilder<CourseAppDbContext>().UseSqlite(connection).Options;
+         await using var db = new CourseAppDbContext(options);
+         await db.Database.EnsureCreatedAsync();
+
+         var category = new CourseCategory(Guid.NewGuid(), "Sample category", null);
+         var details = new CourseDraftDetails("Draft", "Summary", "Description", 0,
+            new Blob("https://example.invalid/cover.png"), new Blob("https://example.invalid/intro.mp4"),
+            category.Id, SkillLevel.BEGINNER);
+         var draft = CourseDefinition.CreateDraft(details, "synthetic-instructor");
+         draft.EditDraft(null, new CourseDraftSectionEdit(null, "Practice",
+            Assignment: new CourseAssignment("Task", "Explain your reasoning.")));
+         draft.IsActive = false;
+         db.Categories.Add(category);
+         db.Courses.Add(draft);
+         await db.SaveChangesAsync();
+         db.ChangeTracker.Clear();
+
+         var repository = new CourseRepository(db);
+         var handler = new CourseDraftCommandHandler(repository);
+         Assert.That(await handler.Handle(new PublishCourseDraft(draft.Id), CancellationToken.None), Is.True);
+         db.ChangeTracker.Clear();
+
+         var published = await db.Courses.SingleAsync(i => i.Id == draft.Id);
+         Assert.That(published.IsDraft, Is.False);
+         Assert.That(published.IsActive, Is.False);
+         var catalog = new CourseListFilterSpec(1, 10);
+         Assert.That(await repository.ListAsync(catalog), Is.Empty);
+
+         published.IsActive = true;
+         await db.SaveChangesAsync();
+         db.ChangeTracker.Clear();
+         Assert.That((await repository.ListAsync(catalog)).Select(i => i.Id), Is.EqualTo(new[] { draft.Id }));
+      }
+
       private static async Task<T> Send<T>(ServiceProvider provider, IRequest<T> request)
       {
          await using var scope = provider.CreateAsyncScope();
