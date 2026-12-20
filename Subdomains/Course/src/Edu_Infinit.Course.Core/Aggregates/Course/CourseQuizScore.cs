@@ -2,17 +2,18 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
 {
    public sealed record CourseQuizScore
    {
-      public CourseQuizScore(int totalQuestionCount, int correctAnswerCount, decimal score)
+      public CourseQuizScore(int totalQuestionCount, int correctAnswerCount)
       {
          ArgumentOutOfRangeException.ThrowIfLessThan(totalQuestionCount, 1);
          ArgumentOutOfRangeException.ThrowIfNegative(correctAnswerCount);
          ArgumentOutOfRangeException.ThrowIfGreaterThan(correctAnswerCount, totalQuestionCount);
-         ArgumentOutOfRangeException.ThrowIfNegative(score);
-         ArgumentOutOfRangeException.ThrowIfGreaterThan(score, 100m);
 
          TotalQuestionCount = totalQuestionCount;
          CorrectAnswerCount = correctAnswerCount;
-         Score = score;
+         Score = Math.Round(
+            correctAnswerCount * 100m / totalQuestionCount,
+            2,
+            MidpointRounding.AwayFromZero);
       }
 
       public int TotalQuestionCount { get; }

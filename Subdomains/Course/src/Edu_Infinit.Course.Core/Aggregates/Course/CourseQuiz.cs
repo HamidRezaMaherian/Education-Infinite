@@ -54,12 +54,7 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
                correctAnswerCount++;
          }
 
-         var score = Math.Round(
-            correctAnswerCount * 100m / Questions.Count,
-            2,
-            MidpointRounding.AwayFromZero);
-
-         return new CourseQuizScore(Questions.Count, correctAnswerCount, score);
+         return new CourseQuizScore(Questions.Count, correctAnswerCount);
       }
 
       public int SectionId { get; internal set; }

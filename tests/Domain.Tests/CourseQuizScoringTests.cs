@@ -265,4 +265,55 @@ public class CourseQuizScoringTests
             Assert.That(reversed.Score, Is.EqualTo(33.33m));
         });
     }
+
+    [TestCase(10, 0, "0.00")]
+    [TestCase(10, 10, "100.00")]
+    [TestCase(10, 7, "70.00")]
+    [TestCase(3, 2, "66.67")]
+    [TestCase(32, 1, "3.13")]
+    public void R01_Direct_CourseQuizScore_construction_derives_consistent_score_from_counts(
+        int totalQuestionCount,
+        int correctAnswerCount,
+        string expectedScore)
+    {
+        var result = new CourseQuizScore(totalQuestionCount, correctAnswerCount);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.TotalQuestionCount, Is.EqualTo(totalQuestionCount));
+            Assert.That(result.CorrectAnswerCount, Is.EqualTo(correctAnswerCount));
+            Assert.That(result.Score, Is.EqualTo(decimal.Parse(expectedScore, System.Globalization.CultureInfo.InvariantCulture)));
+        });
+    }
+
+    [TestCase(0, 0)]
+    [TestCase(-1, 0)]
+    [TestCase(5, -1)]
+    [TestCase(5, 6)]
+    public void R01_Direct_CourseQuizScore_construction_rejects_invalid_counts(
+        int totalQuestionCount,
+        int correctAnswerCount)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CourseQuizScore(totalQuestionCount, correctAnswerCount));
+    }
+
+    [Test]
+    public void R01_UT10_CourseQuizScore_public_contract_prevents_supplying_or_modifying_score()
+    {
+        var publicConstructors = typeof(CourseQuizScore).GetConstructors();
+        var publicProperties = typeof(CourseQuizScore).GetProperties();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(publicConstructors, Has.Length.EqualTo(1));
+            Assert.That(
+                publicConstructors[0].GetParameters().Select(parameter => (parameter.Name, parameter.ParameterType)),
+                Is.EqualTo(new[]
+                {
+                    ("totalQuestionCount", typeof(int)),
+                    ("correctAnswerCount", typeof(int))
+                }));
+            Assert.That(publicProperties.All(property => !property.CanWrite && property.SetMethod is null), Is.True);
+        });
+    }
 }
