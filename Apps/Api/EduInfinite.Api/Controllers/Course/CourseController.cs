@@ -3,6 +3,7 @@ using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.Course.Core.Specs;
 using Edu_Infinite.SharedKernel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -100,6 +101,7 @@ namespace Edu_Infinite.Api.Controllers.Course
          var apiRes = _mapper.Map<List<CourseDefinitionDto>>(queryRes);
          return Ok(apiRes);
       }
+      [Authorize(Policy = CourseDraftAccess.Policy)]
       [HttpGet("{id}")]
       [SwaggerOperation(Summary = "get full course info by id")]
       [ProducesResponseType(200)]

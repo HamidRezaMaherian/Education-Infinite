@@ -31,9 +31,9 @@ namespace Edu_Infinite.Apps.Admin.Services
 				request.AddQueryParameter(prop.Name, prop.GetValue(filterReqDto)!.ToString());
 			return _client.GetAsync<ICollection<CourseCategoryDto>>(request);
 		}
-		public Task<CourseDetailsDto> GetCourseFullInfo(string id)
+		public Task<CourseDetailsDto> GetCourseFullInfo(string id, string token)
 		{
-			var request = new RestRequest($"/api/admin/course/getbyid/{id}");
+			var request = DraftRequest($"/api/admin/course/getbyid/{id}", token);
 			return _client.GetAsync<CourseDetailsDto>(request);
 		}
 
