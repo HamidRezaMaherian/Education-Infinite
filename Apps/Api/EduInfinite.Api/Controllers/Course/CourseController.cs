@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Edu_Infinite.Api.Shared.Dtos.Course;
+using Edu_Infinite.Api.Shared.Specifications;
 using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.Course.Core.Specs;
 using Edu_Infinite.SharedKernel;
@@ -37,14 +38,17 @@ namespace Edu_Infinite.Api.Controllers.Course
          return Ok(apiRes);
       }
       [HttpGet("{id}")]
-      [SwaggerOperation(Summary = "get full course info by id")]
+      [HttpGet("~/api/course/outline/{id}")]
+      [SwaggerOperation(Summary = "get a public course outline")]
       [ProducesResponseType(200)]
-      [ProducesResponseType(400)]
-      public async Task<ActionResult<CourseDetailsDto>> GetById(string id)
+      [ProducesResponseType(404)]
+      public async Task<ActionResult<PublicCourseOutlineDto>> GetById(string id)
       {
-         var queryRes = await _repo.SingleOrDefaultAsync(new GetFullCourseInfoSpec(id));
-         var apiRes = _mapper.Map<CourseDetailsDto>(queryRes);
-         return Ok(apiRes);
+         if (!Guid.TryParse(id, out var courseId))
+            return NotFound();
+
+         var outline = await _repo.SingleOrDefaultAsync(new PublicCourseOutlineSpec(courseId));
+         return outline is null ? NotFound() : Ok(outline);
       }
       [HttpPost]
       [SwaggerOperation(Summary = "add comment for course")]
