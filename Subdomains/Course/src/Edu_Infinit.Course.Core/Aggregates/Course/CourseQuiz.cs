@@ -25,6 +25,38 @@ namespace Edu_Infinite.Course.Core.Aggregates.Course
          Questions = edit.Questions;
       }
 
+      public CourseQuizScore Score(IReadOnlyList<int> selectedOptionIndexes)
+      {
+         ArgumentNullException.ThrowIfNull(selectedOptionIndexes);
+
+         if (Questions is null || Questions.Count == 0 || Questions.Any(question => question is null))
+            throw new InvalidOperationException("Cannot score a quiz without valid questions.");
+
+         if (selectedOptionIndexes.Count != Questions.Count)
+            throw new ArgumentException(
+               $"Expected exactly {Questions.Count} selected options, but received {selectedOptionIndexes.Count}.",
+               nameof(selectedOptionIndexes));
+
+         var correctAnswerCount = 0;
+
+         for (var i = 0; i < Questions.Count; i++)
+         {
+            var question = Questions[i];
+            var selectedOptionIndex = selectedOptionIndexes[i];
+
+            if (selectedOptionIndex < 0 || selectedOptionIndex >= question.Options.Count)
+               throw new ArgumentOutOfRangeException(
+                  nameof(selectedOptionIndexes),
+                  selectedOptionIndex,
+                  $"Selected option index {selectedOptionIndex} is out of range for question {i}.");
+
+            if (selectedOptionIndex == question.CorrectOptionIndex)
+               correctAnswerCount++;
+         }
+
+         return new CourseQuizScore(Questions.Count, correctAnswerCount);
+      }
+
       public int SectionId { get; internal set; }
       public string Title { get; private set; } = null!;
       public IReadOnlyList<CourseQuizQuestion> Questions { get; private set; } = Array.Empty<CourseQuizQuestion>();
