@@ -1,4 +1,5 @@
-﻿using Edu_Infinite.Course.Core.Aggregates.Course;
+﻿using Edu_Infinite.Course.Application;
+using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.Course.Core.Interfaces;
 using Edu_Infinite.Course.Infrastructure.Database;
 using Edu_Infinite.Course.Infrastructure.Database.Repositories;
@@ -27,6 +28,7 @@ namespace Edu_Infinite.Course.Infrastructure
             cfg.RegisterServicesFromAssembly(typeof(CourseDefinition).Assembly);
          });
          services.RegisterRepos();
+         services.AddScoped<ILearnerCourseAccess, LearnerCourseAccess>();
          //services.BuildServiceProvider().MigrateDatabase();
       }
       private static void RegisterRepos(this IServiceCollection services)
