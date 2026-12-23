@@ -9,6 +9,7 @@ using Edu_Infinite.Course.Infrastructure.Database.Repositories;
 using Edu_Infinite.SharedKernel.ValueObjects;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Course.Infrastructure.Tests
 {
@@ -711,6 +712,132 @@ namespace Course.Infrastructure.Tests
             Assert.That(ownerReadFirst, Is.Not.Null);
             Assert.That(ownerReadFirst!.IsSameOutcomeAs(original), Is.True);
          });
+      }
+
+      [TestCase(false)]
+      [TestCase(true)]
+      public async Task R03_T01_Unrelated_DbUpdateException_wrapping_TimeoutException_propagates_on_identical_retry(bool includeEntries)
+      {
+         var attemptId = Guid.NewGuid();
+         var original = Record(attemptId, "learner-1", 0, 1, 0);
+         Assert.That((await SaveInFreshContext(original)).Status, Is.EqualTo(CourseQuizAttemptSaveStatus.Created));
+
+         await using var faultedDb = NewContextWithInterceptor(new TimeoutDbUpdateExceptionSaveChangesInterceptor(includeEntries));
+         var repository = new CourseQuizAttemptResultRepository(faultedDb);
+
+         var thrown = Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveAsync(Record(attemptId, "learner-1", 0, 1, 0)));
+
+         var stored = await GetInFreshContext(attemptId, "learner-1");
+         var count = await CountAttempts();
+
+         Assert.Multiple(() =>
+         {
+            Assert.That(thrown, Is.Not.Null);
+            Assert.That(thrown!.InnerException, Is.TypeOf<TimeoutException>());
+            Assert.That(faultedDb.ChangeTracker.Entries<CourseQuizAttemptResult>(), Is.Empty);
+            Assert.That(stored, Is.Not.Null);
+            Assert.That(stored!.IsSameOutcomeAs(original), Is.True);
+            Assert.That(count, Is.EqualTo(1));
+         });
+      }
+
+      [TestCase(false)]
+      [TestCase(true)]
+      public async Task R03_T02_Unrelated_DbUpdateException_wrapping_TimeoutException_propagates_on_conflicting_retries(bool includeEntries)
+      {
+         var attemptId = Guid.NewGuid();
+         var original = Record(attemptId, "learner-1", 0, 1, 0);
+         Assert.That((await SaveInFreshContext(original)).Status, Is.EqualTo(CourseQuizAttemptSaveStatus.Created));
+
+         await using var scoreConflictDb = NewContextWithInterceptor(new TimeoutDbUpdateExceptionSaveChangesInterceptor(includeEntries));
+         var scoreConflictThrown = Assert.ThrowsAsync<DbUpdateException>(() =>
+            new CourseQuizAttemptResultRepository(scoreConflictDb).SaveAsync(Record(attemptId, "learner-1", 1, 0, 0)));
+
+         await using var learnerConflictDb = NewContextWithInterceptor(new TimeoutDbUpdateExceptionSaveChangesInterceptor(includeEntries));
+         var learnerConflictThrown = Assert.ThrowsAsync<DbUpdateException>(() =>
+            new CourseQuizAttemptResultRepository(learnerConflictDb).SaveAsync(Record(attemptId, "learner-2", 0, 1, 2)));
+
+         var stored = await GetInFreshContext(attemptId, "learner-1");
+         var count = await CountAttempts();
+
+         Assert.Multiple(() =>
+         {
+            Assert.That(scoreConflictThrown, Is.Not.Null);
+            Assert.That(scoreConflictThrown!.InnerException, Is.TypeOf<TimeoutException>());
+            Assert.That(scoreConflictDb.ChangeTracker.Entries<CourseQuizAttemptResult>(), Is.Empty);
+            Assert.That(learnerConflictThrown, Is.Not.Null);
+            Assert.That(learnerConflictThrown!.InnerException, Is.TypeOf<TimeoutException>());
+            Assert.That(learnerConflictDb.ChangeTracker.Entries<CourseQuizAttemptResult>(), Is.Empty);
+            Assert.That(stored, Is.Not.Null);
+            Assert.That(stored!.IsSameOutcomeAs(original), Is.True);
+            Assert.That(count, Is.EqualTo(1));
+         });
+      }
+
+      private CourseAppDbContext NewContextWithInterceptor(ISaveChangesInterceptor interceptor) =>
+         new(new DbContextOptionsBuilder<CourseAppDbContext>()
+            .UseSqlite(new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString())
+            .AddInterceptors(interceptor)
+            .Options);
+
+      [Test]
+      public async Task R03_T03_Unrelated_DbUpdateException_wrapping_TimeoutException_propagates_even_when_quiz_disappears_concurrently()
+      {
+         var interceptor = new QuizDeletingTimeoutSaveChangesInterceptor(databasePath, quiz.Id);
+         await using var faultedDb = NewContextWithInterceptor(interceptor);
+         var repository = new CourseQuizAttemptResultRepository(faultedDb);
+
+         var thrown = Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveAsync(Record(Guid.NewGuid(), "learner-1", 0, 1, 0)));
+
+         Assert.Multiple(() =>
+         {
+            Assert.That(thrown, Is.Not.Null);
+            Assert.That(thrown!.InnerException, Is.TypeOf<TimeoutException>());
+            Assert.That(faultedDb.ChangeTracker.Entries<CourseQuizAttemptResult>(), Is.Empty);
+         });
+      }
+
+      private sealed class TimeoutDbUpdateExceptionSaveChangesInterceptor(bool includeEntries) : SaveChangesInterceptor
+      {
+         private DbUpdateException CreateFailure(DbContextEventData eventData)
+         {
+            var inner = new TimeoutException("Simulated timeout during SaveChanges.");
+            return includeEntries && eventData.Context is not null
+               ? new DbUpdateException("Simulated SaveChanges failure.", inner, eventData.Context.ChangeTracker.Entries().ToList())
+               : new DbUpdateException("Simulated SaveChanges failure.", inner);
+         }
+
+         public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result) =>
+            throw CreateFailure(eventData);
+
+         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default) =>
+            ValueTask.FromException<InterceptionResult<int>>(CreateFailure(eventData));
+      }
+
+      private sealed class QuizDeletingTimeoutSaveChangesInterceptor(string dbPath, int targetQuizId) : SaveChangesInterceptor
+      {
+         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+         {
+            await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString());
+            await connection.OpenAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM Quizzes WHERE Id = $id";
+            command.Parameters.AddWithValue("$id", targetQuizId);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+
+            throw new DbUpdateException(
+               "Simulated SaveChanges failure after concurrent quiz deletion.",
+               new TimeoutException("Simulated timeout during SaveChanges."),
+               eventData.Context!.ChangeTracker.Entries().ToList());
+         }
       }
    }
 }

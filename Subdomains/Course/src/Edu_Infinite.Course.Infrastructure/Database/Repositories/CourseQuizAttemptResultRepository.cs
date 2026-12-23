@@ -47,14 +47,14 @@ namespace Edu_Infinite.Course.Infrastructure.Database.Repositories
          {
             entry.State = EntityState.Detached;
 
-            if (CanBeUniqueConstraintViolation(ex, result))
+            if (IsUniqueConstraintViolation(ex, result))
             {
                var existing = await FindExistingAttempt(result.AttemptId, cancellationToken);
                if (existing is not null)
                   return ResolveExistingOutcome(existing, result);
             }
 
-            if (CanBeForeignKeyConstraintViolation(ex, result) && !await QuizExists(result.QuizId, cancellationToken))
+            if (IsForeignKeyConstraintViolation(ex, result) && !await QuizExists(result.QuizId, cancellationToken))
                return new(CourseQuizAttemptSaveStatus.QuizNotFound, null);
 
             throw;
@@ -92,7 +92,7 @@ namespace Edu_Infinite.Course.Infrastructure.Database.Repositories
       private static bool InvolvesAttempt(DbUpdateException exception, CourseQuizAttemptResult result) =>
          exception.Entries.Count == 0 || exception.Entries.Any(i => ReferenceEquals(i.Entity, result));
 
-      private static bool CanBeUniqueConstraintViolation(DbUpdateException exception, CourseQuizAttemptResult result)
+      private static bool IsUniqueConstraintViolation(DbUpdateException exception, CourseQuizAttemptResult result)
       {
          if (!InvolvesAttempt(exception, result))
             return false;
@@ -100,14 +100,14 @@ namespace Edu_Infinite.Course.Infrastructure.Database.Repositories
          return exception.InnerException switch
          {
             SqlException sqlException => sqlException.Number is 2601 or 2627,
-            DbException dbException when dbException.GetType().Name == "SqliteException" =>
-               dbException.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase)
-               || dbException.Message.Contains("PRIMARY KEY constraint failed", StringComparison.OrdinalIgnoreCase),
-            _ => true
+            DbException dbException when dbException.GetType().FullName == "Microsoft.Data.Sqlite.SqliteException" =>
+               dbException.Message.Contains("UNIQUE constraint failed: QuizAttemptResults.AttemptId", StringComparison.Ordinal)
+               || dbException.Message.Contains("PRIMARY KEY constraint failed", StringComparison.Ordinal),
+            _ => false
          };
       }
 
-      private static bool CanBeForeignKeyConstraintViolation(DbUpdateException exception, CourseQuizAttemptResult result)
+      private static bool IsForeignKeyConstraintViolation(DbUpdateException exception, CourseQuizAttemptResult result)
       {
          if (!InvolvesAttempt(exception, result))
             return false;
@@ -115,9 +115,9 @@ namespace Edu_Infinite.Course.Infrastructure.Database.Repositories
          return exception.InnerException switch
          {
             SqlException sqlException => sqlException.Number == 547,
-            DbException dbException when dbException.GetType().Name == "SqliteException" =>
-               dbException.Message.Contains("FOREIGN KEY constraint failed", StringComparison.OrdinalIgnoreCase),
-            _ => true
+            DbException dbException when dbException.GetType().FullName == "Microsoft.Data.Sqlite.SqliteException" =>
+               dbException.Message.Contains("FOREIGN KEY constraint failed", StringComparison.Ordinal),
+            _ => false
          };
       }
 
