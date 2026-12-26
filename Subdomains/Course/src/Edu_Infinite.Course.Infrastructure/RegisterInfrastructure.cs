@@ -38,6 +38,7 @@ namespace Edu_Infinite.Course.Infrastructure
             services.AddScoped(typeof(IQueryRepository<>).MakeGenericType(aggregateType), typeof(EfRepository<>).MakeGenericType(aggregateType));
          }
          services.AddScoped<ICourseRepository, CourseRepository>();
+         services.AddScoped<ICourseQuizAttemptResultRepository, CourseQuizAttemptResultRepository>();
       }
       private static void MigrateDatabase(this IServiceProvider services)
       {
