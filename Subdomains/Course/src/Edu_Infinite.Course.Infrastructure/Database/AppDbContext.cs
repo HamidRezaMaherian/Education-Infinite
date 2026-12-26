@@ -16,6 +16,7 @@ namespace Edu_Infinite.Course.Infrastructure.Database
 		public DbSet<CourseSection> Sections { get; set; }
 		public DbSet<CourseComment> Comments { get; set; }
 		public DbSet<CourseRate> Rates { get; set; }
+		public DbSet<CourseQuizAttemptResult> QuizAttemptResults { get; set; }
 
       protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
