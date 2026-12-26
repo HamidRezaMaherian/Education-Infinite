@@ -20,3 +20,336 @@ jobs:
           name: domain-test-results
           path: TestResults/domain
           if-no-files-found: warn
+
+  quiz-attempt-sqlite:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: setup-dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run quiz attempt SQLite persistence tests
+        shell: pwsh
+        run: |
+          $resultsDir = 'TestResults/quiz-attempt-sqlite'
+          if (Test-Path -LiteralPath $resultsDir) {
+            Remove-Item -LiteralPath $resultsDir -Recurse -Force
+          }
+          dotnet test Subdomains/Course/test/Course.Infrastructure.Tests/Course.Infrastructure.Tests.csproj `
+            --filter "FullyQualifiedName~Course.Infrastructure.Tests.CourseQuizAttemptResultPersistenceTests." `
+            --logger "trx;LogFileName=quiz-attempt-sqlite.trx" `
+            --results-directory $resultsDir
+          $testExitCode = $LASTEXITCODE
+          if ($testExitCode -ne 0) {
+            exit $testExitCode
+          }
+      - name: Upload quiz attempt SQLite TRX artifact
+        uses: actions/upload-artifact@v4
+        if: always() && steps.setup-dotnet.outcome == 'success'
+        with:
+          name: quiz-attempt-sqlite-trx
+          path: TestResults/quiz-attempt-sqlite/quiz-attempt-sqlite.trx
+          if-no-files-found: error
+      - name: Verify quiz attempt SQLite TRX results
+        if: always() && steps.setup-dotnet.outcome == 'success'
+        shell: pwsh
+        run: |
+          $resultsDir = 'TestResults/quiz-attempt-sqlite'
+          $trxPath = Join-Path $resultsDir 'quiz-attempt-sqlite.trx'
+          $expectedClass = 'Course.Infrastructure.Tests.CourseQuizAttemptResultPersistenceTests'
+          $expectedCount = 26
+
+          if (-not (Test-Path -LiteralPath $trxPath -PathType Leaf)) {
+            [Console]::Error.WriteLine("TRX verification failed: expected result file '$trxPath' was not found (missing results or zero test discovery).")
+            exit 1
+          }
+
+          $trxFiles = @(Get-ChildItem -LiteralPath $resultsDir -Filter '*.trx' -File -Recurse)
+          if ($trxFiles.Count -ne 1) {
+            [Console]::Error.WriteLine("TRX verification failed: expected exactly 1 TRX file under '$resultsDir', found $($trxFiles.Count).")
+            exit 1
+          }
+
+          $doc = [System.Xml.XmlDocument]::new()
+          $doc.Load((Resolve-Path -LiteralPath $trxPath).Path)
+          $ns = [System.Xml.XmlNamespaceManager]::new($doc.NameTable)
+          $ns.AddNamespace('t', 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010')
+
+          $summary = $doc.SelectSingleNode('/t:TestRun/t:ResultSummary', $ns)
+          $counters = $doc.SelectSingleNode('/t:TestRun/t:ResultSummary/t:Counters', $ns)
+          if ($null -eq $summary -or $null -eq $counters) {
+            [Console]::Error.WriteLine("TRX verification failed: '$trxPath' is missing ResultSummary or Counters.")
+            exit 1
+          }
+
+          $summaryOutcome = $summary.GetAttribute('outcome')
+          $total = [int]$counters.GetAttribute('total')
+          $executed = [int]$counters.GetAttribute('executed')
+          $passed = [int]$counters.GetAttribute('passed')
+          $failed = [int]$counters.GetAttribute('failed')
+          $errorCount = [int]$counters.GetAttribute('error')
+          $timeout = [int]$counters.GetAttribute('timeout')
+          $aborted = [int]$counters.GetAttribute('aborted')
+          $inconclusive = [int]$counters.GetAttribute('inconclusive')
+          $passedButRunAborted = [int]$counters.GetAttribute('passedButRunAborted')
+          $notRunnable = [int]$counters.GetAttribute('notRunnable')
+          $notExecuted = [int]$counters.GetAttribute('notExecuted')
+          $disconnected = [int]$counters.GetAttribute('disconnected')
+          $warning = [int]$counters.GetAttribute('warning')
+          $pending = [int]$counters.GetAttribute('pending')
+
+          $definitions = @($doc.SelectNodes('/t:TestRun/t:TestDefinitions/t:UnitTest', $ns))
+          $results = @($doc.SelectNodes('/t:TestRun/t:Results/t:UnitTestResult', $ns))
+
+          $classByTestId = @{}
+          $observedClasses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+          foreach ($unitTest in $definitions) {
+            $testId = $unitTest.GetAttribute('id')
+            $testMethod = $unitTest.SelectSingleNode('t:TestMethod', $ns)
+            $className = if ($null -ne $testMethod) { $testMethod.GetAttribute('className') } else { '' }
+            $classByTestId[$testId] = $className
+            [void]$observedClasses.Add($className)
+          }
+
+          $resultClasses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+          $nonPassingResults = [System.Collections.Generic.List[string]]::new()
+          $unmappedResults = [System.Collections.Generic.List[string]]::new()
+          foreach ($result in $results) {
+            $testId = $result.GetAttribute('testId')
+            $testName = $result.GetAttribute('testName')
+            $outcome = $result.GetAttribute('outcome')
+            if ($outcome -cne 'Passed') {
+              $nonPassingResults.Add("$testName ($outcome)")
+            }
+            if (-not $classByTestId.ContainsKey($testId) -or [string]::IsNullOrWhiteSpace($classByTestId[$testId])) {
+              $unmappedResults.Add("$testName [$testId]")
+            } else {
+              [void]$resultClasses.Add($classByTestId[$testId])
+            }
+          }
+
+          $unexpectedDefinedClasses = @($observedClasses | Where-Object { $_ -cne $expectedClass })
+          $unexpectedResultClasses = @($resultClasses | Where-Object { $_ -cne $expectedClass })
+
+          Write-Host "TRX summary ($trxPath): outcome=$summaryOutcome, total=$total, executed=$executed, passed=$passed, failed=$failed, notExecuted=$notExecuted, definitions=$($definitions.Count), results=$($results.Count), classes=[$($observedClasses -join ', ')]"
+
+          $failures = [System.Collections.Generic.List[string]]::new()
+          if ($summaryOutcome -cne 'Completed') { $failures.Add("ResultSummary outcome was '$summaryOutcome' (expected 'Completed').") }
+          if ($total -le 0) { $failures.Add('Zero tests were discovered in TRX.') }
+          if ($total -ne $expectedCount) { $failures.Add("Counters.total was $total (expected $expectedCount).") }
+          if ($executed -ne $expectedCount) { $failures.Add("Counters.executed was $executed (expected $expectedCount).") }
+          if ($passed -ne $expectedCount) { $failures.Add("Counters.passed was $passed (expected $expectedCount).") }
+          if ($failed -ne 0 -or $errorCount -ne 0 -or $timeout -ne 0 -or $aborted -ne 0 -or $passedButRunAborted -ne 0 -or $disconnected -ne 0) {
+            $failures.Add("Failure/error counters were non-zero (failed=$failed, error=$errorCount, timeout=$timeout, aborted=$aborted, passedButRunAborted=$passedButRunAborted, disconnected=$disconnected).")
+          }
+          if ($notExecuted -ne 0 -or $notRunnable -ne 0 -or $inconclusive -ne 0 -or $pending -ne 0 -or $warning -ne 0) {
+            $failures.Add("Skipped/non-executed/warning counters were non-zero (notExecuted=$notExecuted, notRunnable=$notRunnable, inconclusive=$inconclusive, pending=$pending, warning=$warning).")
+          }
+          if ($definitions.Count -ne $expectedCount) { $failures.Add("TestDefinitions count was $($definitions.Count) (expected $expectedCount).") }
+          if ($results.Count -ne $expectedCount) { $failures.Add("UnitTestResult count was $($results.Count) (expected $expectedCount).") }
+          if ($nonPassingResults.Count -gt 0) { $failures.Add("Non-passing UnitTestResult entries: $($nonPassingResults -join '; ').") }
+          if ($unmappedResults.Count -gt 0) { $failures.Add("UnitTestResult entries missing TestMethod mapping: $($unmappedResults -join '; ').") }
+          if ($observedClasses.Count -ne 1 -or $unexpectedDefinedClasses.Count -gt 0) {
+            $failures.Add("Unexpected test classes in TestDefinitions: [$($observedClasses -join ', ')] (expected only '$expectedClass').")
+          }
+          if ($resultClasses.Count -ne 1 -or $unexpectedResultClasses.Count -gt 0) {
+            $failures.Add("Unexpected test classes in Results: [$($resultClasses -join ', ')] (expected only '$expectedClass').")
+          }
+
+          if ($failures.Count -gt 0) {
+            foreach ($failure in $failures) {
+              [Console]::Error.WriteLine("TRX verification error: $failure")
+            }
+            exit 1
+          }
+
+  quiz-attempt-localdb:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify SqlLocalDB.exe availability
+        id: verify-localdb
+        shell: pwsh
+        run: |
+          $sqlLocalDb = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+          if (-not $sqlLocalDb) {
+            $candidate = Get-ChildItem -Path "$env:ProgramFiles\Microsoft SQL Server\*\Tools\Binn\SqlLocalDB.exe" -ErrorAction SilentlyContinue |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if ($candidate) {
+              $binnDir = $candidate.DirectoryName
+              if ($env:GITHUB_PATH) {
+                Add-Content -LiteralPath $env:GITHUB_PATH -Value $binnDir
+              }
+              $env:PATH = "$binnDir;$env:PATH"
+              $sqlLocalDb = Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
+            }
+          }
+
+          if (-not $sqlLocalDb) {
+            [Console]::Error.WriteLine('Required dependency missing: SqlLocalDB.exe (SQL Server Express LocalDB) is not available on this Windows runner. quiz-attempt-localdb cannot run without LocalDB support.')
+            exit 1
+          }
+
+          Write-Host "Found SqlLocalDB.exe: $($sqlLocalDb.Source)"
+          $versionsOutput = & $sqlLocalDb.Source versions
+          $versionsExitCode = $LASTEXITCODE
+          $versionsText = ($versionsOutput | Out-String).Trim()
+          if ($versionsExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($versionsText) -or ($versionsText -notmatch 'Microsoft SQL Server')) {
+            [Console]::Error.WriteLine("Required dependency check failed: SqlLocalDB.exe could not report an installed SQL Server LocalDB engine (exit code $versionsExitCode). Output: $versionsText")
+            exit 1
+          }
+
+          Write-Host "Installed LocalDB engine versions:`n$versionsText"
+      - name: Run quiz attempt LocalDB migration tests
+        shell: pwsh
+        run: |
+          $resultsDir = 'TestResults/quiz-attempt-localdb'
+          if (Test-Path -LiteralPath $resultsDir) {
+            Remove-Item -LiteralPath $resultsDir -Recurse -Force
+          }
+          dotnet test Subdomains/Course/test/Course.Infrastructure.Tests/Course.Infrastructure.Tests.csproj `
+            --filter "FullyQualifiedName~Course.Infrastructure.Tests.CourseQuizAttemptResultMigrationTests." `
+            --logger "console;verbosity=normal" `
+            --logger "trx;LogFileName=quiz-attempt-localdb.trx" `
+            --results-directory $resultsDir
+          $testExitCode = $LASTEXITCODE
+          if ($testExitCode -ne 0) {
+            exit $testExitCode
+          }
+      - name: Upload quiz attempt LocalDB TRX artifact
+        uses: actions/upload-artifact@v4
+        if: always() && steps.verify-localdb.outcome == 'success'
+        with:
+          name: quiz-attempt-localdb-trx
+          path: TestResults/quiz-attempt-localdb/quiz-attempt-localdb.trx
+          if-no-files-found: error
+      - name: Verify quiz attempt LocalDB TRX results
+        if: always() && steps.verify-localdb.outcome == 'success'
+        shell: pwsh
+        run: |
+          $resultsDir = 'TestResults/quiz-attempt-localdb'
+          $trxPath = Join-Path $resultsDir 'quiz-attempt-localdb.trx'
+          $expectedClass = 'Course.Infrastructure.Tests.CourseQuizAttemptResultMigrationTests'
+          $expectedCount = 5
+
+          if (-not (Test-Path -LiteralPath $trxPath -PathType Leaf)) {
+            [Console]::Error.WriteLine("TRX verification failed: expected result file '$trxPath' was not found (missing results or zero test discovery).")
+            exit 1
+          }
+
+          $trxFiles = @(Get-ChildItem -LiteralPath $resultsDir -Filter '*.trx' -File -Recurse)
+          if ($trxFiles.Count -ne 1) {
+            [Console]::Error.WriteLine("TRX verification failed: expected exactly 1 TRX file under '$resultsDir', found $($trxFiles.Count).")
+            exit 1
+          }
+
+          $doc = [System.Xml.XmlDocument]::new()
+          $doc.Load((Resolve-Path -LiteralPath $trxPath).Path)
+          $ns = [System.Xml.XmlNamespaceManager]::new($doc.NameTable)
+          $ns.AddNamespace('t', 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010')
+
+          $summary = $doc.SelectSingleNode('/t:TestRun/t:ResultSummary', $ns)
+          $counters = $doc.SelectSingleNode('/t:TestRun/t:ResultSummary/t:Counters', $ns)
+          if ($null -eq $summary -or $null -eq $counters) {
+            [Console]::Error.WriteLine("TRX verification failed: '$trxPath' is missing ResultSummary or Counters.")
+            exit 1
+          }
+
+          $summaryOutcome = $summary.GetAttribute('outcome')
+          $total = [int]$counters.GetAttribute('total')
+          $executed = [int]$counters.GetAttribute('executed')
+          $passed = [int]$counters.GetAttribute('passed')
+          $failed = [int]$counters.GetAttribute('failed')
+          $errorCount = [int]$counters.GetAttribute('error')
+          $timeout = [int]$counters.GetAttribute('timeout')
+          $aborted = [int]$counters.GetAttribute('aborted')
+          $inconclusive = [int]$counters.GetAttribute('inconclusive')
+          $passedButRunAborted = [int]$counters.GetAttribute('passedButRunAborted')
+          $notRunnable = [int]$counters.GetAttribute('notRunnable')
+          $notExecuted = [int]$counters.GetAttribute('notExecuted')
+          $disconnected = [int]$counters.GetAttribute('disconnected')
+          $warning = [int]$counters.GetAttribute('warning')
+          $pending = [int]$counters.GetAttribute('pending')
+
+          $definitions = @($doc.SelectNodes('/t:TestRun/t:TestDefinitions/t:UnitTest', $ns))
+          $results = @($doc.SelectNodes('/t:TestRun/t:Results/t:UnitTestResult', $ns))
+
+          $classByTestId = @{}
+          $observedClasses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+          foreach ($unitTest in $definitions) {
+            $testId = $unitTest.GetAttribute('id')
+            $testMethod = $unitTest.SelectSingleNode('t:TestMethod', $ns)
+            $className = if ($null -ne $testMethod) { $testMethod.GetAttribute('className') } else { '' }
+            $classByTestId[$testId] = $className
+            [void]$observedClasses.Add($className)
+          }
+
+          $resultClasses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+          $nonPassingResults = [System.Collections.Generic.List[string]]::new()
+          $unmappedResults = [System.Collections.Generic.List[string]]::new()
+          foreach ($result in $results) {
+            $testId = $result.GetAttribute('testId')
+            $testName = $result.GetAttribute('testName')
+            $outcome = $result.GetAttribute('outcome')
+            if ($outcome -cne 'Passed') {
+              $nonPassingResults.Add("$testName ($outcome)")
+            }
+            if (-not $classByTestId.ContainsKey($testId) -or [string]::IsNullOrWhiteSpace($classByTestId[$testId])) {
+              $unmappedResults.Add("$testName [$testId]")
+            } else {
+              [void]$resultClasses.Add($classByTestId[$testId])
+            }
+          }
+
+          $unexpectedDefinedClasses = @($observedClasses | Where-Object { $_ -cne $expectedClass })
+          $unexpectedResultClasses = @($resultClasses | Where-Object { $_ -cne $expectedClass })
+
+          $stdOutNode = $doc.SelectSingleNode('/t:TestRun/t:ResultSummary/t:Output/t:StdOut', $ns)
+          $stdOutText = if ($null -ne $stdOutNode) { $stdOutNode.InnerText } else { '' }
+          $cleanupLines = @($stdOutText -split "\r?\n" | Where-Object { $_ -match '^\[AG-07 LocalDB\]' })
+          foreach ($line in $cleanupLines) {
+            Write-Host $line
+          }
+
+          Write-Host "TRX summary ($trxPath): outcome=$summaryOutcome, total=$total, executed=$executed, passed=$passed, failed=$failed, notExecuted=$notExecuted, definitions=$($definitions.Count), results=$($results.Count), classes=[$($observedClasses -join ', ')]"
+
+          $failures = [System.Collections.Generic.List[string]]::new()
+          if ($summaryOutcome -cne 'Completed') { $failures.Add("ResultSummary outcome was '$summaryOutcome' (expected 'Completed').") }
+          if ($total -le 0) { $failures.Add('Zero tests were discovered in TRX.') }
+          if ($total -ne $expectedCount) { $failures.Add("Counters.total was $total (expected $expectedCount).") }
+          if ($executed -ne $expectedCount) { $failures.Add("Counters.executed was $executed (expected $expectedCount).") }
+          if ($passed -ne $expectedCount) { $failures.Add("Counters.passed was $passed (expected $expectedCount).") }
+          if ($failed -ne 0 -or $errorCount -ne 0 -or $timeout -ne 0 -or $aborted -ne 0 -or $passedButRunAborted -ne 0 -or $disconnected -ne 0) {
+            $failures.Add("Failure/error counters were non-zero (failed=$failed, error=$errorCount, timeout=$timeout, aborted=$aborted, passedButRunAborted=$passedButRunAborted, disconnected=$disconnected).")
+          }
+          if ($notExecuted -ne 0 -or $notRunnable -ne 0 -or $inconclusive -ne 0 -or $pending -ne 0 -or $warning -ne 0) {
+            $failures.Add("Skipped/non-executed/warning counters were non-zero (notExecuted=$notExecuted, notRunnable=$notRunnable, inconclusive=$inconclusive, pending=$pending, warning=$warning).")
+          }
+          if ($definitions.Count -ne $expectedCount) { $failures.Add("TestDefinitions count was $($definitions.Count) (expected $expectedCount).") }
+          if ($results.Count -ne $expectedCount) { $failures.Add("UnitTestResult count was $($results.Count) (expected $expectedCount).") }
+          if ($nonPassingResults.Count -gt 0) { $failures.Add("Non-passing UnitTestResult entries: $($nonPassingResults -join '; ').") }
+          if ($unmappedResults.Count -gt 0) { $failures.Add("UnitTestResult entries missing TestMethod mapping: $($unmappedResults -join '; ').") }
+          if ($observedClasses.Count -ne 1 -or $unexpectedDefinedClasses.Count -gt 0) {
+            $failures.Add("Unexpected test classes in TestDefinitions: [$($observedClasses -join ', ')] (expected only '$expectedClass').")
+          }
+          if ($resultClasses.Count -ne 1 -or $unexpectedResultClasses.Count -gt 0) {
+            $failures.Add("Unexpected test classes in Results: [$($resultClasses -join ', ')] (expected only '$expectedClass').")
+          }
+          if ($stdOutText -notmatch '\[AG-07 LocalDB\] Cleaned up dedicated instance ') {
+            $failures.Add('TRX StdOut did not confirm dedicated LocalDB instance cleanup.')
+          }
+          if ($stdOutText -notmatch '\[AG-07 LocalDB\] Removed disposable DB directory: ') {
+            $failures.Add('TRX StdOut did not confirm disposable LocalDB directory removal.')
+          }
+
+          if ($failures.Count -gt 0) {
+            foreach ($failure in $failures) {
+              [Console]::Error.WriteLine("TRX verification error: $failure")
+            }
+            exit 1
+          }
