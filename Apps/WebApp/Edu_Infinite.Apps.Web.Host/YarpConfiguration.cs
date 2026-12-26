@@ -11,6 +11,14 @@ public static class YarpConfigurator
    {
       builder.LoadFromMemory(
       [
+          new RouteConfig
+          {
+             RouteId = "checkout",
+             ClusterId = "cluster1",
+             Order = -1,
+             AuthorizationPolicy = "default",
+             Match = new RouteMatch { Path = "/api/checkout/orders/{**orderPath}" }
+          }.WithAccessToken(TokenType.User).WithAntiforgeryCheck(),
           new RouteConfig()
             {
                 RouteId = "api",

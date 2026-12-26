@@ -1,7 +1,9 @@
+using Edu_Infinite.Api.Controllers.Order;
 using Edu_Infinite.Api.Services;
 using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.SharedKernel;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 using System.Reflection;
 using static Edu_Infinite.Course.Infrastructure.RegisterInfrastructure;
@@ -31,6 +33,9 @@ builder.Services.AddAuthorization(options =>
    options.AddPolicy(CourseDraftAccess.Policy, policy =>
       policy.AddAuthenticationSchemes(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)
          .RequireAuthenticatedUser().RequireAssertion(context => CourseDraftAccess.Allows(context.User)));
+   options.AddPolicy(CheckoutOrdersController.Policy, policy =>
+      policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+         .RequireAuthenticatedUser().RequireClaim("client_id", "client_web_host"));
    //options.AddPolicy("ApiScope", policy =>
    //{
    //   policy.RequireAuthenticatedUser();

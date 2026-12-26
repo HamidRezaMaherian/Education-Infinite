@@ -1,6 +1,4 @@
 ﻿@page "/shoppingcart"
-@inject AuthenticationStateProvider authStateProvider
-@inject NavigationManager navManager
 <section data-anim="fade" class="breadcrumbs ">
 	<div class="container">
 		<div class="row">
@@ -155,7 +153,14 @@
 					</div>
 				</div>
 
-				<a href="/Order" class="button -md -purple-1 text-white col-12 mt-30">تسویه حساب</a>
+				@if (!string.IsNullOrEmpty(CheckoutErrorMessage))
+				{
+					<p class="px-30 mt-20" role="alert">@CheckoutErrorMessage</p>
+				}
+				<button type="button" @onclick="SubmitCheckoutAsync" disabled="@(IsSubmitting || CartItems.Count == 0)"
+					class="button -md -purple-1 text-white col-12 mt-30">
+					@(IsSubmitting ? "در حال ثبت سفارش…" : "ثبت سفارش")
+				</button>
 			</div>
 		</div>
 	</div>

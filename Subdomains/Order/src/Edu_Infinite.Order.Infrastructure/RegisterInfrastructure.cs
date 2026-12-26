@@ -26,6 +26,7 @@ namespace Edu_Infinite.Order.Infrastructure
          {
             options.UseSqlServer(dbConectionString, x => x.MigrationsHistoryTable("__OrderDbMigrationsHistory"));
          });
+         services.AddHttpContextAccessor();
          services.AddMediatR(cfg =>
          {
             cfg.RegisterServicesFromAssembly(typeof(RegisterInfrastructure).Assembly);
