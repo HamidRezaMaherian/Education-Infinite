@@ -272,6 +272,42 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.ToTable("Quizzes", (string)null);
                 });
 
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseQuizAttemptResult", b =>
+                {
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AttemptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CorrectAnswerCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LearnerSubject")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("QuizId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalQuestionCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("AttemptId");
+
+                    b.HasIndex("QuizId");
+
+                    b.HasIndex("LearnerSubject", "QuizId");
+
+                    b.ToTable("QuizAttemptResults", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_QuizAttemptResults_Counts", "\"TotalQuestionCount\" >= 1 AND \"CorrectAnswerCount\" >= 0 AND \"CorrectAnswerCount\" <= \"TotalQuestionCount\"");
+
+                            t.HasCheckConstraint("CK_QuizAttemptResults_LearnerSubject", "\"LearnerSubject\" <> ''");
+                        });
+                });
+
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseRate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -405,6 +441,15 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                         .WithMany("Quizzes")
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseQuizAttemptResult", b =>
+                {
+                    b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseQuiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
