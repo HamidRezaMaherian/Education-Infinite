@@ -1,4 +1,5 @@
-﻿using Edu_Infinite.Apps.Web.Models;
+﻿using Edu_Infinite.Api.Shared.Dtos.Order;
+using Edu_Infinite.Apps.Web.Models;
 using Edu_Infinite.Apps.Web.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -21,5 +22,19 @@ namespace Edu_Infinite.Apps.Web.Pages.Order
 			}
 			await base.OnInitializedAsync();
 		}
+      protected async Task RemoveCartItem(string cartItemId)
+      {
+         await ShoppingCartService.RemoveItemFromCartAsync(cartItemId);
+         CartItems = CartItems.Where(i => i.Id != cartItemId).ToList();
+      }
+      protected CreateOrderDto CreateOrderPayload()
+      {
+         var payload = new CreateOrderDto() { OrderItems = new List<OrderItemDto>() };
+         foreach (var item in CartItems)
+         {
+            payload.OrderItems.Add(new OrderItemDto { ItemId = item.Id });
+         }
+         return payload;
+      }
    }
 }
