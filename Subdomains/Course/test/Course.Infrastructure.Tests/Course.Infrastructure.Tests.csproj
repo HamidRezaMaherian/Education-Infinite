@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../../Apps/Api/Edu_Infinite.Api.Shared/Edu_Infinite.Api.Shared.csproj" />
     <ProjectReference Include="..\..\src\Edu_Infinite.Course.Infrastructure\Edu_Infinite.Course.Infrastructure.csproj" />
   </ItemGroup>
 

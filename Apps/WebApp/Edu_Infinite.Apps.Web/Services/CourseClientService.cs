@@ -1,5 +1,6 @@
 ﻿using Edu_Infinite.Api.Shared.Dtos.Course;
 using Edu_Infinite.Api.Shared.Dtos.Course.Category;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Web;
@@ -38,9 +39,15 @@ namespace Edu_Infinite.Apps.Web.Services
          request.Query = query.ToString();
          return _client.GetFromJsonAsync<ICollection<CourseCategoryDto>>(request.Uri.PathAndQuery);
       }
-      public Task<CourseDetailsDto> GetCourseFullInfo(string id)
+#nullable enable
+      public async Task<PublicCourseOutlineDto?> GetCourseOutlineAsync(Guid id)
       {
-         return _client.GetFromJsonAsync<CourseDetailsDto>($"/Course/GetById/{id}");
+         using var response = await _client.GetAsync($"/api/course/outline/{id:D}");
+         if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+         response.EnsureSuccessStatusCode();
+         return await response.Content.ReadFromJsonAsync<PublicCourseOutlineDto>();
       }
    }
 }
