@@ -17,6 +17,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\Shared\Edu_Infinite.SharedKernel\Edu_Infinite.SharedKernel.csproj" />
 		<ProjectReference Include="..\Edu_Infinit.Course.Core\Edu_Infinite.Course.Core.csproj" />
+		<ProjectReference Include="..\Edu_Infinite.Course.Application\Edu_Infinite.Course.Application.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

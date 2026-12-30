@@ -3,6 +3,7 @@ using Edu_Infinite.Course.Core.Aggregates.Course;
 using Edu_Infinite.SharedKernel;
 using Edu_Infinite.SharedKernel.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -18,6 +19,16 @@ namespace Edu_Infinite.Course.Infrastructure.Database
 		public DbSet<CourseRate> Rates { get; set; }
 		public DbSet<CourseQuizAttemptResult> QuizAttemptResults { get; set; }
 
+      internal DbSet<LearnerCourseGrant> LearnerCourseGrants => Set<LearnerCourseGrant>();
+
+      internal Task<bool> HasLearnerAccessAsync(string? learnerId, Guid courseId, CancellationToken cancellationToken = default)
+      {
+         if (!LearnerCourseGrant.IsValidLearnerId(learnerId) || courseId == Guid.Empty)
+            return Task.FromResult(false);
+
+         return LearnerCourseGrants.AnyAsync(g => g.LearnerId == learnerId && g.CourseId == courseId, cancellationToken);
+      }
+
       protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			modelBuilder.Entity<CourseVideoContent>().HasBaseType<CourseContent>();
@@ -25,6 +36,20 @@ namespace Edu_Infinite.Course.Infrastructure.Database
 			modelBuilder.Ignore<BaseDomainEvent>();
 			modelBuilder.Ignore<Blob>();
 			base.OnModelCreating(modelBuilder);
+         var grant = modelBuilder.Entity<LearnerCourseGrant>();
+         grant.ToTable("LearnerCourseGrants");
+         grant.HasKey(g => new { g.CourseId, g.LearnerId }).IsClustered(false);
+         var subject = grant.Property(g => g.LearnerId).HasMaxLength(LearnerCourseGrant.MaxLearnerIdLength);
+         if (Database.IsSqlServer())
+         {
+            subject.UseCollation("Latin1_General_100_BIN2");
+            // Match the database key when EF tracks two subjects that differ only by case.
+            subject.Metadata.SetValueComparer(new ValueComparer<string>(
+               (left, right) => string.Equals(left, right, StringComparison.Ordinal),
+               value => StringComparer.Ordinal.GetHashCode(value),
+               value => value));
+         }
+         grant.HasOne<CourseDefinition>().WithMany().HasForeignKey(g => g.CourseId);
 			ApplyGlobalFilters(modelBuilder);
 
 			modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
