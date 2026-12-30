@@ -39,6 +39,7 @@ namespace Edu_Infinite.Course.Infrastructure
          }
          services.AddScoped<ICourseRepository, CourseRepository>();
          services.AddScoped<ICourseQuizAttemptResultRepository, CourseQuizAttemptResultRepository>();
+         services.AddScoped<ILearnerCourseQuizQuery, LearnerCourseQuizQuery>();
       }
       private static void MigrateDatabase(this IServiceProvider services)
       {
