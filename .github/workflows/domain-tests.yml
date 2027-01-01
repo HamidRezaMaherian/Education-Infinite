@@ -235,7 +235,7 @@ jobs:
           $resultsDir = 'TestResults/quiz-attempt-localdb'
           $trxPath = Join-Path $resultsDir 'quiz-attempt-localdb.trx'
           $expectedClass = 'Course.Infrastructure.Tests.CourseQuizAttemptResultMigrationTests'
-          $expectedCount = 7
+          $expectedCount = 14
 
           if (-not (Test-Path -LiteralPath $trxPath -PathType Leaf)) {
             [Console]::Error.WriteLine("TRX verification failed: expected result file '$trxPath' was not found (missing results or zero test discovery).")

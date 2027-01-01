@@ -53,6 +53,19 @@ namespace Edu_Infinite.Course.Infrastructure.Database
 			ApplyGlobalFilters(modelBuilder);
 
 			modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+         var completion = modelBuilder.Entity<LearnerLessonCompletion>();
+         completion.ToTable("LearnerLessonCompletions");
+         completion.HasKey(i => new { i.LearnerId, i.LessonId }).IsClustered(false);
+         var completionSubject = completion.Property(i => i.LearnerId).HasMaxLength(450);
+         // Match the case-sensitive learner identity in EF tracking as well as in SQL.
+         completionSubject.Metadata.SetValueComparer(new ValueComparer<string>(
+            (left, right) => string.Equals(left, right, StringComparison.Ordinal),
+            value => StringComparer.Ordinal.GetHashCode(value),
+            value => value));
+         if (Database.IsSqlServer())
+            completionSubject.UseCollation("Latin1_General_100_BIN2");
+         completion.HasOne<CourseContent>().WithMany().HasForeignKey(i => i.LessonId);
 		}
 		//TODO:Handle Record Deletion
 
