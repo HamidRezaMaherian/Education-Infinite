@@ -20,7 +20,7 @@ namespace Course.Infrastructure.Tests
    /// </summary>
    [NonParallelizable]
    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-   public class CourseQuizAttemptResultMigrationTests
+   public partial class CourseQuizAttemptResultMigrationTests
    {
       private const string PriorMigrationId = "20261213165011_CourseDraftStatus";
       private const string TargetMigrationId = "20261226204013_CourseQuizAttemptResults";
@@ -201,7 +201,7 @@ namespace Course.Infrastructure.Tests
          await using (var preContext = disposableDb.NewContext())
          {
             var pendingBefore = (await preContext.Database.GetPendingMigrationsAsync()).ToArray();
-            Assert.That(pendingBefore, Is.EqualTo(new[] { TargetMigrationId }));
+            Assert.That(pendingBefore, Is.EqualTo(new[] { TargetMigrationId, GrantMigrationId }));
          }
 
          var seeded = await SeedSyntheticCourseAndQuizzesAsync(disposableDb);
@@ -210,7 +210,7 @@ namespace Course.Infrastructure.Tests
 
          await using (var postContext = disposableDb.NewContext())
          {
-            Assert.That(await postContext.Database.GetPendingMigrationsAsync(), Is.Empty);
+            Assert.That(await postContext.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { GrantMigrationId }));
 
             var category = await postContext.Categories.AsNoTracking().SingleAsync(i => i.Id == seeded.CategoryId);
             var course = await postContext.Courses.AsNoTracking().SingleAsync(i => i.Id == seeded.CourseId);
@@ -598,7 +598,7 @@ namespace Course.Infrastructure.Tests
 
          await using (var afterDownContext = disposableDb.NewContext())
          {
-            Assert.That(await afterDownContext.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { TargetMigrationId }));
+            Assert.That(await afterDownContext.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { TargetMigrationId, GrantMigrationId }));
             var preservedQuiz = await afterDownContext.Set<CourseQuiz>().AsNoTracking().SingleAsync(i => i.Id == seeded.PrimaryQuiz.Id);
             Assert.That(preservedQuiz.Title, Is.EqualTo("Primary synthetic quiz"));
             Assert.That(preservedQuiz.Questions, Has.Count.EqualTo(3));
@@ -621,7 +621,7 @@ namespace Course.Infrastructure.Tests
          var reappliedTimestamp = new DateTime(2026, 12, 26, 21, 45, 12, DateTimeKind.Utc).AddTicks(7654321);
          await using (var secondUpContext = disposableDb.NewContext())
          {
-            Assert.That(await secondUpContext.Database.GetPendingMigrationsAsync(), Is.Empty);
+            Assert.That(await secondUpContext.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { GrantMigrationId }));
             Assert.That(await secondUpContext.QuizAttemptResults.CountAsync(), Is.Zero);
 
             var reappliedSave = await new CourseQuizAttemptResultRepository(secondUpContext).SaveAsync(
