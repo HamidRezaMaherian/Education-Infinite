@@ -22,13 +22,13 @@ public partial class CourseQuizAttemptResultMigrationTests
          db.QuizAttemptResults.Add(CourseQuizAttemptResult.Record(attemptId, seeded.PrimaryQuiz, learner,
             new[] { 0, 1, 0 }, SampleAttemptedAtUtc));
          await db.SaveChangesAsync();
-         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { GrantMigrationId }));
+         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { GrantMigrationId, ProgressMigrationId }));
       }
 
       await database.MigrateToAsync(GrantMigrationId);
       await using (var db = database.NewContext())
       {
-         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
+         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { ProgressMigrationId }));
          var access = new LearnerCourseAccess(db);
          Assert.That(await access.HasLearnerAccessAsync(learner, seeded.CourseId), Is.False);
          db.LearnerCourseGrants.Add(new LearnerCourseGrant(learner, seeded.CourseId));
@@ -58,7 +58,7 @@ public partial class CourseQuizAttemptResultMigrationTests
       await using (var db = database.NewContext())
       {
          Assert.That(await new LearnerCourseAccess(db).HasLearnerAccessAsync(learner, seeded.CourseId), Is.False);
-         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
+         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EqualTo(new[] { ProgressMigrationId }));
       }
       await VerifyPreservedAttemptAsync();
 

@@ -389,6 +389,25 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.ToTable("LearnerCourseGrants", (string)null);
                 });
 
+            modelBuilder.Entity("Edu_Infinite.Course.Infrastructure.Database.LearnerLessonCompletion", b =>
+                {
+                    b.Property<string>("LearnerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LearnerId", "LessonId");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("LearnerId", "LessonId"), false);
+
+                    b.HasIndex("LessonId");
+
+                    b.ToTable("LearnerLessonCompletions", (string)null);
+                });
+
             modelBuilder.Entity("Edu_Infinite.Course.Core.Aggregates.Course.CourseDocumentContent", b =>
                 {
                     b.HasBaseType("Edu_Infinite.Course.Core.Aggregates.Course.CourseContent");
@@ -493,6 +512,15 @@ namespace Edu_Infinite.Course.Infrastructure.Migrations
                     b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseDefinition", null)
                         .WithMany()
                         .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Edu_Infinite.Course.Infrastructure.Database.LearnerLessonCompletion", b =>
+                {
+                    b.HasOne("Edu_Infinite.Course.Core.Aggregates.Course.CourseContent", null)
+                        .WithMany()
+                        .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
